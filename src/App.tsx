@@ -324,7 +324,7 @@ export default function App() {
     return (
       <main className="home">
         <section className="card">
-          <h1>Дикие шахматы</h1>
+          <h1 className="title">Дикие шахматы</h1>
           <p className="lead">
             Классические шахматы с произвольной расстановкой фигур заднего ряда и со взятием собственных фигур.
           </p>

@@ -94,17 +94,15 @@ export function Board({
   }
 
   const squares = []
+  const rankLabels: number[] = []
   for (let rank = flipped ? 0 : 7; flipped ? rank < 8 : rank >= 0; rank += flipped ? 1 : -1) {
+    rankLabels.push(rank + 1)
     for (let file = flipped ? 7 : 0; flipped ? file >= 0 : file < 8; file += flipped ? -1 : 1) {
       const sq = rank * 8 + file
       const dark = (file + rank) % 2 === 0
       const piece = board[sq]
       const last = sq === lastFrom || sq === lastTo
       const check = sq === checkSq
-      let background = dark ? '#6f8f55' : '#f0d9b5'
-      if (last) background = dark ? '#b7c45a' : '#f6ea78'
-      if (check) background = dark ? '#c84b4b' : '#ee7a72'
-      const labelTone = dark ? 'light-ink' : 'dark-ink'
       const legalHover = hover === sq && fromSq !== null && sq !== fromSq && (zoneRank !== null ? rankOf(sq) === zoneRank : hints.has(sq))
       squares.push(
         <button
@@ -113,6 +111,9 @@ export function Board({
           data-sq={sq}
           className={[
             'sq',
+            dark ? 'dark' : 'light',
+            last ? 'last' : '',
+            check ? 'check' : '',
             canDrag(sq) ? 'draggable' : '',
             selected === sq ? 'sel' : '',
             zoneRank === rank ? 'zone' : '',
@@ -122,7 +123,6 @@ export function Board({
           ]
             .filter(Boolean)
             .join(' ')}
-          style={{ background }}
           onClick={() => {
             if (suppressClick.current) {
               suppressClick.current = false
@@ -164,18 +164,24 @@ export function Board({
           }}
           aria-label={piece ? `${squareName(sq)}, ${pieceName(piece)}` : squareName(sq)}
         >
-          {file === (flipped ? 7 : 0) && <span className={`rn ${labelTone}`}>{rank + 1}</span>}
-          {rank === (flipped ? 7 : 0) && <span className={`fn ${labelTone}`}>{'abcdefgh'[file]}</span>}
           {piece && <PieceView piece={piece} />}
           {hints.get(sq) && <i className={`hint ${hints.get(sq)}`} />}
         </button>,
       )
     }
   }
+  const fileLabels: string[] = []
+  for (let file = flipped ? 7 : 0; flipped ? file >= 0 : file < 8; file += flipped ? -1 : 1) {
+    fileLabels.push('abcdefgh'[file]!)
+  }
   const promoFile = promo ? (flipped ? 7 - fileOf(promo.sq) : fileOf(promo.sq)) : 0
   const promoAtTop = promo !== null && rankOf(promo.sq) === (flipped ? 0 : 7)
   return (
     <>
+      <div className="board-frame">
+      <div className="rank-col" aria-hidden="true">
+        {rankLabels.map((label) => <span key={label}>{label}</span>)}
+      </div>
       <div className={locked ? 'board locked' : 'board'}>
         {squares}
         {promo && (
@@ -191,8 +197,12 @@ export function Board({
           </div>
         )}
       </div>
+      <div className="file-row" aria-hidden="true">
+        {fileLabels.map((label) => <span key={label}>{label}</span>)}
+      </div>
+      </div>
       {ghost && (
-        <div className="drag-ghost" style={{ left: ghost.x, top: ghost.y, width: ghost.size, height: ghost.size, fontSize: ghost.size }}>
+        <div className="drag-ghost" style={{ left: ghost.x, top: ghost.y, width: ghost.size, height: ghost.size }}>
           <PieceView piece={ghost.piece} />
         </div>
       )}
