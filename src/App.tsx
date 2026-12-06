@@ -1,0 +1,550 @@
+import { useEffect, useReducer } from 'react'
+import { chooseMove } from './game/ai.ts'
+import { findKing, inCheck, legalMoves } from './game/board.ts'
+import { playMove, replay, startMatch } from './game/match.ts'
+import { formatMove } from './game/notation.ts'
+import { pickComputerRank } from './game/setup.ts'
+import { CLASSICAL, type Color, type GameResult, type Match, type Move, type PieceType } from './game/types.ts'
+import { Board, type Hint } from './ui/Board.tsx'
+
+type Mode = 'ai' | 'hotseat'
+
+type SetupState = {
+  kind: 'setup'
+  mode: Mode
+  human: Color | null
+  white: PieceType[]
+  black: PieceType[]
+  side: Color
+  sel: number | null
+}
+
+type GameState = {
+  kind: 'game'
+  mode: Mode
+  human: Color | null
+  white: PieceType[]
+  black: PieceType[]
+  match: Match
+  sel: number | null
+  promo: number | null
+  drawOffer: Color | null
+  thinking: boolean
+  resign: boolean
+  view: number
+}
+
+type State = { kind: 'home' } | { kind: 'color' } | SetupState | GameState
+
+type Action =
+  | { type: 'ai' }
+  | { type: 'hotseat' }
+  | { type: 'color'; color: Color }
+  | { type: 'back' }
+  | { type: 'setup'; file: number }
+  | { type: 'ready' }
+  | { type: 'square'; sq: number }
+  | { type: 'pick'; sq: number }
+  | { type: 'drop'; from: number; to: number }
+  | { type: 'promo'; piece: PieceType }
+  | { type: 'resign-ask' }
+  | { type: 'resign-no' }
+  | { type: 'resign-yes' }
+  | { type: 'offer' }
+  | { type: 'accept' }
+  | { type: 'decline' }
+  | { type: 'undo' }
+  | { type: 'view'; delta: number }
+  | { type: 'ai-move'; move: Move; stamp: number }
+  | { type: 'home' }
+
+function setupOf(mode: Mode, human: Color | null): SetupState {
+  return {
+    kind: 'setup',
+    mode,
+    human,
+    white: [...CLASSICAL],
+    black: [...CLASSICAL],
+    side: mode === 'ai' ? human! : 'w',
+    sel: null,
+  }
+}
+
+function commit(state: GameState, move: Move): GameState {
+  let drawOffer = state.drawOffer
+  if (drawOffer && state.match.pos.turn !== drawOffer) drawOffer = null
+  const follow = state.view === state.match.moves.length
+  const match = playMove(state.match, move)
+  const thinking = state.mode === 'ai' && match.result === null && match.pos.turn !== state.human
+  return {
+    ...state,
+    match,
+    sel: null,
+    promo: null,
+    drawOffer,
+    thinking,
+    resign: false,
+    view: follow ? match.moves.length : state.view,
+  }
+}
+
+function lastHumanPly(state: GameState): number {
+  if (state.human === null) return -1
+  for (let i = state.match.moves.length - 1; i >= 0; i--) {
+    const by: Color = i % 2 === 0 ? 'w' : 'b'
+    if (by === state.human) return i
+  }
+  return -1
+}
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'home':
+    case 'back':
+      return { kind: 'home' }
+    case 'ai':
+      return { kind: 'color' }
+    case 'hotseat':
+      return setupOf('hotseat', null)
+    case 'color':
+      return setupOf('ai', action.color)
+    case 'setup': {
+      if (state.kind !== 'setup') return state
+      if (state.sel === null) return { ...state, sel: action.file }
+      if (state.sel === action.file) return { ...state, sel: null }
+      const key = state.side === 'w' ? 'white' : 'black'
+      const rank = state[key].slice()
+      const held = rank[state.sel]
+      rank[state.sel] = rank[action.file]
+      rank[action.file] = held
+      return { ...state, [key]: rank, sel: null }
+    }
+    case 'ready': {
+      if (state.kind !== 'setup') return state
+      if (state.mode === 'hotseat' && state.side === 'w') return { ...state, side: 'b', sel: null }
+      const white = state.mode === 'ai' && state.human === 'b' ? pickComputerRank() : state.white
+      const black = state.mode === 'ai' && state.human === 'w' ? pickComputerRank() : state.black
+      const match = startMatch(white, black)
+      const thinking = state.mode === 'ai' && match.pos.turn !== state.human
+      return {
+        kind: 'game',
+        mode: state.mode,
+        human: state.human,
+        white,
+        black,
+        match,
+        sel: null,
+        promo: null,
+        drawOffer: null,
+        thinking,
+        resign: false,
+        view: 0,
+      }
+    }
+    case 'square': {
+      if (state.kind !== 'game') return state
+      if (state.view !== state.match.moves.length) return state
+      if (state.thinking || state.match.result || state.resign || state.promo !== null) return state
+      if (state.mode === 'ai' && state.match.pos.turn !== state.human) return state
+      const hits = state.sel === null
+        ? []
+        : legalMoves(state.match.pos).filter((move) => move.from === state.sel && move.to === action.sq)
+      if (hits.length > 0) {
+        if (hits[0].promotion) return { ...state, promo: action.sq }
+        return commit(state, hits[0])
+      }
+      const piece = state.match.pos.board[action.sq]
+      if (piece && piece.color === state.match.pos.turn) {
+        return { ...state, sel: state.sel === action.sq ? null : action.sq }
+      }
+      return { ...state, sel: null }
+    }
+    case 'pick': {
+      if (state.kind === 'setup') {
+        const rank = state.side === 'w' ? 0 : 7
+        if (Math.floor(action.sq / 8) !== rank) return state
+        return { ...state, sel: action.sq % 8 }
+      }
+      if (state.kind !== 'game') return state
+      if (state.view !== state.match.moves.length) return state
+      if (state.thinking || state.match.result || state.resign || state.promo !== null) return state
+      if (state.mode === 'ai' && state.match.pos.turn !== state.human) return state
+      const picked = state.match.pos.board[action.sq]
+      if (!picked || picked.color !== state.match.pos.turn) return state
+      return { ...state, sel: action.sq }
+    }
+    case 'drop': {
+      if (state.kind === 'setup') {
+        const rank = state.side === 'w' ? 0 : 7
+        if (Math.floor(action.from / 8) !== rank || Math.floor(action.to / 8) !== rank) return state
+        const source = action.from % 8
+        const target = action.to % 8
+        if (source === target) return state
+        const key = state.side === 'w' ? 'white' : 'black'
+        const row = state[key].slice()
+        const held = row[source]
+        row[source] = row[target]
+        row[target] = held
+        return { ...state, [key]: row, sel: null }
+      }
+      if (state.kind !== 'game') return state
+      if (state.view !== state.match.moves.length) return state
+      if (state.thinking || state.match.result || state.resign || state.promo !== null) return state
+      if (state.mode === 'ai' && state.match.pos.turn !== state.human) return state
+      const hits = legalMoves(state.match.pos).filter((move) => move.from === action.from && move.to === action.to)
+      if (hits.length === 0) return { ...state, sel: action.from }
+      if (hits[0].promotion) return { ...state, sel: action.from, promo: action.to }
+      return commit({ ...state, sel: action.from }, hits[0])
+    }
+    case 'promo': {
+      if (state.kind !== 'game' || state.view !== state.match.moves.length || state.sel === null || state.promo === null) return state
+      const move = legalMoves(state.match.pos).find(
+        (item) => item.from === state.sel && item.to === state.promo && item.promotion === action.piece,
+      )
+      if (!move) return state
+      return commit(state, move)
+    }
+    case 'resign-ask':
+      if (state.kind !== 'game' || state.match.result || state.thinking) return state
+      return { ...state, resign: true, sel: null, promo: null }
+    case 'resign-no':
+      if (state.kind !== 'game') return state
+      return { ...state, resign: false }
+    case 'resign-yes': {
+      if (state.kind !== 'game' || state.match.result) return state
+      const winner: Color = state.match.pos.turn === 'w' ? 'b' : 'w'
+      return {
+        ...state,
+        resign: false,
+        thinking: false,
+        match: { ...state.match, result: { type: 'resign', winner } },
+      }
+    }
+    case 'offer':
+      if (state.kind !== 'game' || state.mode !== 'hotseat' || state.drawOffer || state.match.result) return state
+      return { ...state, drawOffer: state.match.pos.turn }
+    case 'accept':
+      if (state.kind !== 'game' || state.match.result) return state
+      return {
+        ...state,
+        drawOffer: null,
+        sel: null,
+        promo: null,
+        match: { ...state.match, result: { type: 'agreement' } },
+      }
+    case 'decline':
+      if (state.kind !== 'game') return state
+      return { ...state, drawOffer: null }
+    case 'undo': {
+      if (state.kind !== 'game' || state.mode !== 'ai' || state.match.result || state.thinking) return state
+      const cut = lastHumanPly(state)
+      if (cut < 0) return state
+      const match = replay(state.white, state.black, state.match.moves.slice(0, cut))
+      return {
+        ...state,
+        match,
+        sel: null,
+        promo: null,
+        drawOffer: null,
+        thinking: false,
+        resign: false,
+        view: Math.min(state.view, match.moves.length),
+      }
+    }
+    case 'view': {
+      if (state.kind !== 'game') return state
+      const view = Math.max(0, Math.min(state.match.moves.length, state.view + action.delta))
+      if (view === state.view) return state
+      return { ...state, view, sel: null, promo: null }
+    }
+    case 'ai-move':
+      if (state.kind !== 'game' || !state.thinking || state.match.moves.length !== action.stamp) return state
+      return commit(state, action.move)
+    default:
+      return state
+  }
+}
+
+function resultText(result: GameResult): string {
+  switch (result.type) {
+    case 'mate':
+      return result.winner === 'w' ? 'Мат. Победа белых' : 'Мат. Победа чёрных'
+    case 'stalemate':
+      return 'Пат. Ничья'
+    case 'repetition':
+      return 'Троекратное повторение. Ничья'
+    case 'fifty':
+      return 'Правило 50 ходов. Ничья'
+    case 'dead':
+      return 'Мёртвая позиция. Ничья'
+    case 'resign':
+      return result.winner === 'w' ? 'Чёрные сдались' : 'Белые сдались'
+    case 'agreement':
+      return 'Ничья по соглашению'
+  }
+}
+
+function notation(white: PieceType[], black: PieceType[], moves: Move[]): string[] {
+  let match = startMatch(white, black)
+  const lines: string[] = []
+  for (const move of moves) {
+    lines.push(formatMove(match.pos, move))
+    match = playMove(match, move)
+  }
+  return lines
+}
+
+export default function App() {
+  const [state, dispatch] = useReducer(reducer, { kind: 'home' })
+
+  useEffect(() => {
+    if (state.kind !== 'game' || !state.thinking) return
+    const stamp = state.match.moves.length
+    const pos = state.match.pos
+    const rep = state.match.rep
+    let alive = true
+    const id = window.setTimeout(() => {
+      if (!alive) return
+      const move = chooseMove(pos, rep)
+      if (move) dispatch({ type: 'ai-move', move, stamp })
+    }, 40)
+    return () => {
+      alive = false
+      window.clearTimeout(id)
+    }
+  }, [state])
+
+  if (state.kind === 'home') {
+    return (
+      <main className="home">
+        <section className="card">
+          <h1>Дикие шахматы</h1>
+          <p className="lead">
+            Классические шахматы с произвольной расстановкой фигур заднего ряда и со взятием собственных фигур.
+          </p>
+          <ul className="rules">
+            <li>Задний ряд — король, ферзь, две ладьи, два слона и два коня в любом порядке. Пешки стоят на своих местах.</li>
+            <li>Свою фигуру можно взять тем же ходом, что и чужую.</li>
+            <li>Рокировки нет. Мат, пат и остальные правила шахмат сохраняются.</li>
+          </ul>
+          <div className="actions">
+            <button className="btn primary" type="button" onClick={() => dispatch({ type: 'ai' })}>
+              Против компьютера
+            </button>
+            <button className="btn" type="button" onClick={() => dispatch({ type: 'hotseat' })}>
+              Вдвоём
+            </button>
+          </div>
+        </section>
+      </main>
+    )
+  }
+
+  if (state.kind === 'color') {
+    return (
+      <main className="home">
+        <section className="card">
+          <h1>Кем играть?</h1>
+          <p className="lead">Белые ходят первыми. Ваши фигуры стоят снизу. Чёрные расставляют свой ряд раньше компьютера.</p>
+          <div className="actions">
+            <button className="btn primary" type="button" onClick={() => dispatch({ type: 'color', color: 'w' })}>
+              Белые
+            </button>
+            <button className="btn" type="button" onClick={() => dispatch({ type: 'color', color: 'b' })}>
+              Чёрные
+            </button>
+            <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'back' })}>
+              Назад
+            </button>
+          </div>
+        </section>
+      </main>
+    )
+  }
+
+  const past = state.kind === 'game' && state.view < state.match.moves.length
+    ? replay(state.white, state.black, state.match.moves.slice(0, state.view))
+    : null
+  const live = state.kind === 'game' ? (past ? past.pos : state.match.pos) : null
+  const board = state.kind === 'setup' ? startMatch(state.white, state.black).pos.board : live!.board
+  const selected = state.kind === 'setup'
+    ? state.sel === null
+      ? null
+      : state.side === 'w'
+        ? state.sel
+        : 56 + state.sel
+    : state.sel
+  const last = state.kind === 'game' && state.view > 0 ? state.match.moves[state.view - 1] : undefined
+  const checkSq = live && inCheck(live, live.turn) ? findKing(live.board, live.turn) : null
+  const hints = new Map<number, Hint>()
+  if (state.kind === 'game' && past === null && state.sel !== null && state.match.result === null) {
+    for (const move of legalMoves(state.match.pos)) {
+      if (move.from !== state.sel || hints.has(move.to)) continue
+      const enemy = move.enPassant || (move.captured !== null && move.captured.color !== state.match.pos.turn)
+      hints.set(move.to, move.captured || move.enPassant ? (enemy ? 'enemy' : 'own') : 'quiet')
+    }
+  }
+  const lines = state.kind === 'game' ? notation(state.white, state.black, state.match.moves) : []
+  const browsing = past !== null
+  const status = state.kind === 'setup'
+    ? state.side === 'w'
+      ? 'Расстановка белых'
+      : 'Расстановка чёрных'
+    : browsing
+      ? state.view === 0
+        ? 'Начальная позиция'
+        : lines[state.view - 1]
+      : state.thinking
+        ? 'Компьютер думает…'
+        : state.match.result
+          ? resultText(state.match.result)
+          : state.match.pos.turn === 'w'
+            ? 'Ход белых'
+            : 'Ход чёрных'
+  const rows = []
+  for (let i = 0; i < lines.length; i += 2) {
+    rows.push({ n: i / 2 + 1, w: lines[i], b: lines[i + 1] ?? '' })
+  }
+  const locked = state.kind === 'game' && (browsing || state.thinking || state.match.result !== null || state.resign)
+  const yourTurn = state.kind === 'game' && !browsing && !state.thinking && state.match.result === null && (state.mode === 'hotseat' || state.match.pos.turn === state.human)
+  const answering = state.kind === 'game' && state.drawOffer !== null && state.drawOffer !== state.match.pos.turn
+
+  return (
+    <main className="shell">
+      <div className="game">
+        <div className="board-wrap">
+          <Board
+            board={board}
+            selected={selected}
+            lastFrom={last ? last.from : null}
+            lastTo={last ? last.to : null}
+            checkSq={checkSq === -1 ? null : checkSq}
+            hints={hints}
+            zoneRank={state.kind === 'setup' ? (state.side === 'w' ? 0 : 7) : null}
+            locked={locked}
+            promo={
+              state.kind === 'game' && past === null && state.promo !== null
+                ? { sq: state.promo, color: state.match.pos.turn }
+                : null
+            }
+            turn={state.kind === 'game' && past === null ? state.match.pos.turn : null}
+            flipped={state.mode === 'ai' && state.human === 'b'}
+            onSquare={(sq) => {
+              if (state.kind === 'setup') {
+                const rank = state.side === 'w' ? 0 : 7
+                if (Math.floor(sq / 8) !== rank) return
+                dispatch({ type: 'setup', file: sq % 8 })
+                return
+              }
+              dispatch({ type: 'square', sq })
+            }}
+            onPick={(sq) => dispatch({ type: 'pick', sq })}
+            onDrop={(from, to) => dispatch({ type: 'drop', from, to })}
+            onPromo={(piece) => dispatch({ type: 'promo', piece })}
+          />
+        </div>
+        <aside className="panel">
+          <p className="eyebrow">{state.mode === 'ai' ? 'Против компьютера' : 'Вдвоём на одном экране'}</p>
+          <h2 className="status">{status}</h2>
+          {state.mode === 'ai' && state.human && (
+            <p className="note">{state.human === 'w' ? 'Вы играете белыми' : 'Вы играете чёрными'}</p>
+          )}
+          {state.kind === 'setup' && (
+            <p className="note">Перетащите фигуру заднего ряда или нажмите две фигуры, чтобы поменять их местами.</p>
+          )}
+          {state.kind === 'game' && state.drawOffer && (
+            <p className="note">Предложение ничьей. Ход соперника отклоняет его.</p>
+          )}
+          {state.kind === 'game' && (
+            <div className="scrub">
+              <button
+                className="btn"
+                type="button"
+                aria-label="Предыдущий ход"
+                disabled={state.view === 0}
+                onClick={() => dispatch({ type: 'view', delta: -1 })}
+              >
+                ←
+              </button>
+              <button
+                className="btn"
+                type="button"
+                aria-label="Следующий ход"
+                disabled={state.view === state.match.moves.length}
+                onClick={() => dispatch({ type: 'view', delta: 1 })}
+              >
+                →
+              </button>
+            </div>
+          )}
+          {browsing && <p className="note">Чтобы сделать ход, вернитесь к последней позиции.</p>}
+          {state.kind === 'game' && (
+            <div className="moves" aria-label="Запись партии">
+              {rows.length === 0 && <p className="note">Пока нет ходов</p>}
+              {rows.map((row) => (
+                <div className="move-row" key={row.n}>
+                  <span className="move-no">{row.n}</span>
+                  <span className={state.view === row.n * 2 - 1 ? 'on' : ''}>{row.w}</span>
+                  <span className={state.view === row.n * 2 ? 'on' : ''}>{row.b}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="stack">
+            {state.kind === 'setup' && (
+              <>
+                <button className="btn primary" type="button" onClick={() => dispatch({ type: 'ready' })}>
+                  Готово
+                </button>
+                <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'back' })}>
+                  Назад
+                </button>
+              </>
+            )}
+            {state.kind === 'game' && state.match.result && (
+              <button className="btn primary" type="button" onClick={() => dispatch({ type: 'home' })}>
+                К началу
+              </button>
+            )}
+            {state.kind === 'game' && state.resign && (
+              <>
+                <p className="note">Сдаться?</p>
+                <button className="btn danger" type="button" onClick={() => dispatch({ type: 'resign-yes' })}>
+                  Да
+                </button>
+                <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'resign-no' })}>
+                  Нет
+                </button>
+              </>
+            )}
+            {yourTurn && !state.resign && (
+              <button className="btn danger" type="button" onClick={() => dispatch({ type: 'resign-ask' })}>
+                Сдаться
+              </button>
+            )}
+            {yourTurn && !state.resign && state.mode === 'hotseat' && !answering && state.drawOffer === null && (
+              <button className="btn" type="button" onClick={() => dispatch({ type: 'offer' })}>
+                Ничья
+              </button>
+            )}
+            {state.kind === 'game' && answering && yourTurn && (
+              <>
+                <button className="btn primary" type="button" onClick={() => dispatch({ type: 'accept' })}>
+                  Принять ничью
+                </button>
+                <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'decline' })}>
+                  Отклонить
+                </button>
+              </>
+            )}
+            {state.kind === 'game' && !browsing && state.mode === 'ai' && state.match.result === null && !state.thinking && lastHumanPly(state) >= 0 && (
+              <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'undo' })}>
+                Отменить
+              </button>
+            )}
+          </div>
+        </aside>
+      </div>
+    </main>
+  )
+}
