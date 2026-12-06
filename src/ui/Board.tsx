@@ -116,6 +116,7 @@ export function Board({
             canDrag(sq) ? 'draggable' : '',
             selected === sq ? 'sel' : '',
             zoneRank === rank ? 'zone' : '',
+            zoneRank !== null && rank !== zoneRank ? 'dim' : '',
             fromSq === sq ? 'lift' : '',
             legalHover ? 'over' : '',
           ]

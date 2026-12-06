@@ -1,10 +1,11 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { chooseMove } from './game/ai.ts'
 import { findKing, inCheck, legalMoves } from './game/board.ts'
 import { playMove, replay, startMatch } from './game/match.ts'
 import { formatMove } from './game/notation.ts'
 import { pickComputerRank } from './game/setup.ts'
 import { CLASSICAL, type Color, type GameResult, type Match, type Move, type PieceType } from './game/types.ts'
+import { go } from './route.ts'
 import { Board, type Hint } from './ui/Board.tsx'
 
 type Mode = 'ai' | 'hotseat'
@@ -34,10 +35,11 @@ type GameState = {
   view: number
 }
 
-type State = { kind: 'home' } | { kind: 'color' } | SetupState | GameState
+type State = { kind: 'home' } | { kind: 'color' } | { kind: 'net' } | SetupState | GameState
 
 type Action =
   | { type: 'ai' }
+  | { type: 'net' }
   | { type: 'hotseat' }
   | { type: 'color'; color: Color }
   | { type: 'back' }
@@ -104,6 +106,8 @@ function reducer(state: State, action: Action): State {
       return { kind: 'home' }
     case 'ai':
       return { kind: 'color' }
+    case 'net':
+      return { kind: 'net' }
     case 'hotseat':
       return setupOf('hotseat', null)
     case 'color':
@@ -296,6 +300,8 @@ function notation(white: PieceType[], black: PieceType[], moves: Move[]): string
 
 export default function App() {
   const [state, dispatch] = useReducer(reducer, { kind: 'home' })
+  const [joinCode, setJoinCode] = useState('')
+  const [netError, setNetError] = useState('')
 
   useEffect(() => {
     if (state.kind !== 'game' || !state.thinking) return
@@ -334,6 +340,59 @@ export default function App() {
             <button className="btn" type="button" onClick={() => dispatch({ type: 'hotseat' })}>
               Вдвоём
             </button>
+            <button className="btn" type="button" onClick={() => dispatch({ type: 'net' })}>
+              По сети
+            </button>
+          </div>
+          <form
+            className="join"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const code = joinCode.toUpperCase().replace(/[^A-Z0-9]/g, '')
+              if (code.length === 6) go(`/room/${code}`)
+            }}
+          >
+            <input
+              className="code"
+              value={joinCode}
+              maxLength={6}
+              autoCapitalize="characters"
+              placeholder="Код комнаты"
+              aria-label="Код комнаты"
+              onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
+            />
+            <button className="btn" type="submit">Войти</button>
+          </form>
+        </section>
+      </main>
+    )
+  }
+
+  if (state.kind === 'net') {
+    const choose = (choice: 'w' | 'b' | 'random') => {
+      setNetError('')
+      void fetch('/api/rooms', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ choice }),
+      }).then(async (res) => {
+        if (!res.ok) throw new Error('create')
+        const body = (await res.json()) as { code: string; secret: string }
+        localStorage.setItem(`wildchess-seat:${body.code}`, body.secret)
+        go(`/room/${body.code}`)
+      }).catch(() => setNetError('Не удалось создать комнату'))
+    }
+    return (
+      <main className="home">
+        <section className="card">
+          <h1>Кем играть?</h1>
+          <p className="lead">Белые ходят первыми и первыми расставляют фигуры. Случайная сторона определится, когда соперник войдёт.</p>
+          {netError && <p className="note">{netError}</p>}
+          <div className="actions">
+            <button className="btn primary" type="button" onClick={() => choose('w')}>Белые</button>
+            <button className="btn" type="button" onClick={() => choose('b')}>Чёрные</button>
+            <button className="btn" type="button" onClick={() => choose('random')}>Случайная сторона</button>
+            <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'back' })}>Назад</button>
           </div>
         </section>
       </main>
