@@ -443,6 +443,7 @@ export default function App() {
             onPromo={(piece) => dispatch({ type: 'promo', piece })}
           />
         </div>
+        <div className="side">
         <aside className="panel">
           <p className="eyebrow">{state.mode === 'ai' ? 'Против компьютера' : 'Вдвоём на одном экране'}</p>
           <h2 className="status">{status}</h2>
@@ -454,28 +455,6 @@ export default function App() {
           )}
           {state.kind === 'game' && state.drawOffer && (
             <p className="note">Предложение ничьей. Ход соперника отклоняет его.</p>
-          )}
-          {state.kind === 'game' && (
-            <div className="scrub">
-              <button
-                className="btn"
-                type="button"
-                aria-label="Предыдущий ход"
-                disabled={state.view === 0}
-                onClick={() => dispatch({ type: 'view', delta: -1 })}
-              >
-                ←
-              </button>
-              <button
-                className="btn"
-                type="button"
-                aria-label="Следующий ход"
-                disabled={state.view === state.match.moves.length}
-                onClick={() => dispatch({ type: 'view', delta: 1 })}
-              >
-                →
-              </button>
-            </div>
           )}
           {browsing && <p className="note">Чтобы сделать ход, вернитесь к последней позиции.</p>}
           {state.kind === 'game' && (
@@ -544,6 +523,33 @@ export default function App() {
             )}
           </div>
         </aside>
+        {state.kind === 'game' && (
+          <div className="scrub">
+            <button
+              className="btn"
+              type="button"
+              aria-label="Предыдущий ход"
+              disabled={state.view === 0}
+              onClick={() => dispatch({ type: 'view', delta: -1 })}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 4 L7 12 L15 20" />
+              </svg>
+            </button>
+            <button
+              className="btn"
+              type="button"
+              aria-label="Следующий ход"
+              disabled={state.view === state.match.moves.length}
+              onClick={() => dispatch({ type: 'view', delta: 1 })}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 4 L17 12 L9 20" />
+              </svg>
+            </button>
+          </div>
+        )}
+        </div>
       </div>
     </main>
   )

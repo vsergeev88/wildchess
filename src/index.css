@@ -243,9 +243,19 @@ h1 {
 
 .promo button + button { box-shadow: inset 0 1px 0 #e4dccb; }
 
-.panel {
+.side {
   width: 300px;
   max-height: min(680px, calc(100dvh - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.panel {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
   background: #f4efe4;
   color: #1c1915;
@@ -270,14 +280,31 @@ h1 {
 .note { margin: 0; line-height: 1.4; color: #3f3a33; }
 
 .scrub {
+  flex: 0 0 auto;
   display: flex;
   gap: 8px;
+  padding: 10px;
+  background: #f4efe4;
+  border-radius: 22px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.25);
 }
 
 .scrub .btn {
   flex: 1;
-  min-height: 44px;
-  font-size: 1.2rem;
+  min-height: 64px;
+  padding: 8px;
+  display: grid;
+  place-items: center;
+}
+
+.scrub svg {
+  width: 42px;
+  height: 42px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .move-row .on {
@@ -308,7 +335,8 @@ h1 {
   .shell { align-items: stretch; padding: 12px; }
   .game { flex-direction: column; align-items: center; }
   .board-wrap { width: min(100%, calc(100dvh - 240px), 680px); }
-  .panel { width: min(100%, 680px); max-height: none; }
+  .side { width: min(100%, 680px); max-height: none; }
+  .panel { max-height: none; }
   .moves { max-height: 140px; }
 }
 
@@ -359,15 +387,19 @@ h1 {
     margin-inline: auto;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
   }
-  .panel {
+  .side {
     width: 100%;
     flex: 0 1 auto;
-    min-height: 0;
     max-height: 38dvh;
+  }
+  .panel {
     padding: 12px;
     gap: 8px;
     border-radius: 18px;
   }
+  .scrub { border-radius: 18px; padding: 8px; }
+  .scrub .btn { min-height: 52px; }
+  .scrub svg { width: 36px; height: 36px; }
   .stack { flex-wrap: wrap; }
   .stack .btn { flex: 1 1 auto; }
   .status { font-size: 1.28rem; }
@@ -409,13 +441,17 @@ h1 {
     place-items: center;
   }
   .board-wrap .board { width: min(100cqi, 100cqb); }
-  .panel {
+  .side {
     width: min(280px, 46vw);
     max-height: 100%;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+  }
+  .panel {
     padding: 10px;
     gap: 8px;
   }
+  .scrub .btn { min-height: 48px; }
+  .scrub svg { width: 32px; height: 32px; }
   .status { font-size: 1.15rem; }
   .moves { max-height: none; flex: 1; }
   .stack { flex-wrap: wrap; }
