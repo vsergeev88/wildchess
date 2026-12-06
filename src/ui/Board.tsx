@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { Color, Piece, PieceType, Square } from '../game/types.ts'
 import { fileOf, rankOf, squareName } from '../game/board.ts'
+import { useI18n } from '../I18n.tsx'
 import { PieceView, pieceName } from './Piece.tsx'
 
 export type Hint = 'quiet' | 'enemy' | 'own'
@@ -51,6 +52,7 @@ export function Board({
   onDrop,
   onPromo,
 }: Props) {
+  const { t } = useI18n()
   const drag = useRef<Drag | null>(null)
   const suppressClick = useRef(false)
   const [ghost, setGhost] = useState<Ghost | null>(null)
@@ -162,7 +164,7 @@ export function Board({
             setHover(null)
             setFromSq(null)
           }}
-          aria-label={piece ? `${squareName(sq)}, ${pieceName(piece)}` : squareName(sq)}
+          aria-label={piece ? `${squareName(sq)}, ${pieceName(piece, t.pieces)}` : squareName(sq)}
         >
           {piece && <PieceView piece={piece} />}
           {hints.get(sq) && <i className={`hint ${hints.get(sq)}`} />}
@@ -190,7 +192,7 @@ export function Board({
             style={{ left: `${promoFile * 12.5}%` }}
           >
             {(['q', 'r', 'b', 'n'] as PieceType[]).map((type) => (
-              <button key={type} type="button" onClick={() => onPromo(type)} aria-label={pieceName({ color: promo.color, type })}>
+              <button key={type} type="button" onClick={() => onPromo(type)} aria-label={pieceName({ color: promo.color, type }, t.pieces)}>
                 <PieceView piece={{ color: promo.color, type }} />
               </button>
             ))}

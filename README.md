@@ -1,32 +1,47 @@
-# React + TypeScript + Vite
+# Wild Chess
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Classic 8×8 chess where each player arranges their own back rank, and you may capture your own pieces by the same rules as your opponent’s.
 
-Currently, two official plugins are available:
+The interface calls the game «Дикие шахматы».
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Rules
 
-## React Compiler
+- The back rank is one king, one queen, two rooks, two bishops, and two knights, in any order. Pawns stay on the second and seventh ranks.
+- A piece may capture a friendly piece with the same move it would use against an enemy. A piece can never land on either king.
+- There is no castling. Check, checkmate, stalemate, and the usual chess draws still apply.
+- White moves first and confirms their setup first.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The full rules are in Russian: [public/llms-full.txt](public/llms-full.txt).
 
-## Expanding the Oxlint configuration
+## Modes
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+- **Versus the computer.** The human arranges first, even when playing Black. As Black, the board is flipped.
+- **Hotseat.** Both players share one screen. White sits at the bottom.
+- **Online.** A room holds exactly two players, with no accounts, clock, or chat. The creator chooses White, Black, or a random color. Join with `/room/CODE` or a 6-character code. A third visitor does not see the board. Rooms live in the process memory and disappear after a restart, or after a day without activity.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+The interface is available in Russian, English, Chinese, Hindi, Spanish, French, Arabic, Bengali, and Portuguese.
+
+## Running locally
+
+Node.js 22.12 or newer is required.
+
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The page opens at http://localhost:5173. The room server listens on port 8787.
+
+```bash
+npm test
+npm run build
+npm start
+```
+
+`npm start` serves the built site and the WebSocket from one port. Set `PORT` to change it; the default is 8787.
+
+## Deploying
+
+The `Dockerfile` builds the app on Node 22 and starts it on port 80. Coolify needs a single service: the page and the rooms run in one process.
+
+Repository: https://github.com/vsergeev88/wildchess

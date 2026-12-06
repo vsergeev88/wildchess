@@ -2,31 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { findKing, inCheck, legalMoves } from '../game/board.ts'
 import { playMove, replay, startMatch } from '../game/match.ts'
 import { formatMove } from '../game/notation.ts'
-import type { GameResult, Piece, PieceType } from '../game/types.ts'
+import type { Piece, PieceType } from '../game/types.ts'
+import { resultText } from '../i18n.ts'
+import { useI18n } from '../I18n.tsx'
 import { dropSeat, go, loadSeat, saveSeat } from '../route.ts'
 import { Board, type Hint } from '../ui/Board.tsx'
+import { FocusToggle } from '../ui/FocusToggle.tsx'
 import type { SeatView } from '../../server/rooms.ts'
 
 type Problem = 'missing' | 'full' | 'down'
-
-function resultText(result: GameResult): string {
-  switch (result.type) {
-    case 'mate':
-      return result.winner === 'w' ? 'Мат. Победа белых' : 'Мат. Победа чёрных'
-    case 'stalemate':
-      return 'Пат. Ничья'
-    case 'repetition':
-      return 'Троекратное повторение. Ничья'
-    case 'fifty':
-      return 'Правило 50 ходов. Ничья'
-    case 'dead':
-      return 'Мёртвая позиция. Ничья'
-    case 'resign':
-      return result.winner === 'w' ? 'Чёрные сдались' : 'Белые сдались'
-    case 'agreement':
-      return 'Ничья по соглашению'
-  }
-}
 
 function setupBoard(white: PieceType[] | null, black: PieceType[] | null): (Piece | null)[] {
   const board: (Piece | null)[] = Array.from({ length: 64 }, () => null)
@@ -40,15 +24,23 @@ function setupBoard(white: PieceType[] | null, black: PieceType[] | null): (Piec
 }
 
 export function NetRoom({ code }: { code: string }) {
+  const { t } = useI18n()
   const [state, setState] = useState<SeatView | null>(null)
   const [problem, setProblem] = useState<Problem | null>(null)
   const [ply, setPly] = useState(0)
   const [sel, setSel] = useState<number | null>(null)
   const [promo, setPromo] = useState<number | null>(null)
   const [askResign, setAskResign] = useState(false)
+  const [bare, setBare] = useState(false)
+  const onBoard = !problem && (state?.phase === 'setup' || state?.phase === 'play')
   const socketRef = useRef<WebSocket | null>(null)
   const atTipRef = useRef(true)
   const secretRef = useRef('')
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('bare', bare && onBoard)
+    return () => document.documentElement.classList.remove('bare')
+  }, [bare, onBoard])
 
   useEffect(() => {
     let secret = loadSeat(code)
@@ -111,13 +103,13 @@ export function NetRoom({ code }: { code: string }) {
   }
 
   if (problem) {
-    const title = problem === 'full' ? 'Комната занята' : problem === 'missing' ? 'Комната не найдена' : 'Нет связи с сервером'
+    const title = problem === 'full' ? t.roomFull : problem === 'missing' ? t.roomMissing : t.roomDown
     return (
       <main className="home">
         <section className="card">
           <h1>{title}</h1>
           <div className="actions">
-            <button className="btn primary" type="button" onClick={() => go('/')}>К началу</button>
+            <button className="btn primary" type="button" onClick={() => go('/')}>{t.toStart}</button>
           </div>
         </section>
       </main>
@@ -128,7 +120,7 @@ export function NetRoom({ code }: { code: string }) {
     return (
       <main className="home">
         <section className="card">
-          <h1>Входим в комнату</h1>
+          <h1>{t.entering}</h1>
         </section>
       </main>
     )
@@ -140,18 +132,17 @@ export function NetRoom({ code }: { code: string }) {
     return (
       <main className="home">
         <section className="card">
-          <p className="eyebrow">Комната</p>
+          <p className="eyebrow">{t.room}</p>
           <h1 className="room-code">{room.code}</h1>
           <p className="lead">
-            {room.you === 'w' ? 'Вы играете белыми. ' : room.you === 'b' ? 'Вы играете чёрными. ' : 'Сторона определится, когда соперник войдёт. '}
-            Ожидание соперника.
+            {room.you === 'w' ? t.youWhite : room.you === 'b' ? t.youBlack : t.seatLater} {t.waiting}
           </p>
           <div className="actions">
             <button className="btn primary" type="button" onClick={() => void navigator.clipboard.writeText(link)}>
-              Скопировать ссылку
+              {t.copyLink}
             </button>
             <button className="btn" type="button" onClick={() => void navigator.clipboard.writeText(room.code)}>
-              Скопировать код
+              {t.copyCode}
             </button>
             <button
               className="btn ghost"
@@ -167,7 +158,7 @@ export function NetRoom({ code }: { code: string }) {
                 })
               }}
             >
-              Отмена
+              {t.cancel}
             </button>
           </div>
         </section>
@@ -200,7 +191,7 @@ export function NetRoom({ code }: { code: string }) {
     if (!room.whiteRank || !room.blackRank) return []
     let match = startMatch(room.whiteRank, room.blackRank)
     return room.moves.map((move) => {
-      const text = formatMove(match.pos, move)
+      const text = formatMove(match.pos, move, t.letters)
       match = playMove(match, move)
       return text
     })
@@ -208,18 +199,18 @@ export function NetRoom({ code }: { code: string }) {
   const rows = []
   for (let i = 0; i < notation.length; i += 2) rows.push({ n: i / 2 + 1, w: notation[i] ?? '', b: notation[i + 1] ?? '' })
   const status = room.result
-    ? resultText(room.result)
+    ? resultText(room.result, t)
     : browsing
       ? ply === 0
-        ? 'Начальная позиция'
+        ? t.startPos
         : notation[ply - 1] ?? ''
       : room.phase === 'setup'
         ? room.setupTurn === 'w'
-          ? 'Расстановка белых'
-          : 'Расстановка чёрных'
+          ? t.setupWhite
+          : t.setupBlack
         : room.turn === 'w'
-          ? 'Ход белых'
-          : 'Ход чёрных'
+          ? t.turnWhite
+          : t.turnBlack
   const answering = room.drawOffer !== null && room.drawOffer !== you && yourTurn
 
   function onSquare(sq: number) {
@@ -255,9 +246,11 @@ export function NetRoom({ code }: { code: string }) {
     else setSel(null)
   }
 
+  const gameClass = ['game', bare ? 'bare' : '', bare && yourSetup ? 'bare-setup' : ''].filter(Boolean).join(' ')
+
   return (
     <main className="shell">
-      <div className="game">
+      <div className={gameClass}>
         <div className="board-wrap">
           <Board
             board={board}
@@ -317,18 +310,33 @@ export function NetRoom({ code }: { code: string }) {
             }}
           />
         </div>
-        <div className="side">
+        {bare && (
+          <div className="bare-tools">
+            {yourSetup && (
+              <button className="btn primary bare-ready" type="button" onClick={() => send({ type: 'ready' })}>
+                {t.ready}
+              </button>
+            )}
+            <FocusToggle bare onToggle={() => setBare(false)} />
+          </div>
+        )}
+        {!bare && <div className="side">
           <aside className="panel">
-            <p className="eyebrow">По сети · {room.code}</p>
+            <div className="panel-head">
+              <p className="eyebrow">{t.online} · {room.code}</p>
+              <div className="panel-tools">
+                <FocusToggle bare={false} onToggle={() => setBare(true)} />
+              </div>
+            </div>
             <h2 className="status">{status}</h2>
-            {you && <p className="note">{you === 'w' ? 'Вы играете белыми' : 'Вы играете чёрными'}</p>}
-            {room.guestJoined && !room.opponentOnline && !room.result && <p className="note">Соперник не в сети. Ход сохранится.</p>}
-            {yourSetup && <p className="note">Перетащите фигуру заднего ряда или нажмите две фигуры, чтобы поменять их местами.</p>}
-            {room.drawOffer && <p className="note">Предложение ничьей. Ход соперника отклоняет его.</p>}
-            {browsing && <p className="note">Чтобы сделать ход, вернитесь к последней позиции.</p>}
+            {you && <p className="note">{you === 'w' ? t.youWhite : t.youBlack}</p>}
+            {room.guestJoined && !room.opponentOnline && !room.result && <p className="note">{t.opponentOffline}</p>}
+            {yourSetup && <p className="note">{t.setupHint}</p>}
+            {room.drawOffer && <p className="note">{t.drawNote}</p>}
+            {browsing && <p className="note">{t.browseNote}</p>}
             {room.phase === 'play' && (
-              <div className="moves" aria-label="Запись партии">
-                {rows.length === 0 && <p className="note">Пока нет ходов</p>}
+              <div className="moves" aria-label={t.moves}>
+                {rows.length === 0 && <p className="note">{t.noMoves}</p>}
                 {rows.map((row) => (
                   <div className="move-row" key={row.n}>
                     <span className="move-no">{row.n}</span>
@@ -340,43 +348,43 @@ export function NetRoom({ code }: { code: string }) {
             )}
             <div className="stack">
               {yourSetup && (
-                <button className="btn primary" type="button" onClick={() => send({ type: 'ready' })}>Готово</button>
+                <button className="btn primary" type="button" onClick={() => send({ type: 'ready' })}>{t.ready}</button>
               )}
               {room.result && (
-                <button className="btn primary" type="button" onClick={() => go('/')}>К началу</button>
+                <button className="btn primary" type="button" onClick={() => go('/')}>{t.toStart}</button>
               )}
               {askResign && !room.result && (
                 <>
-                  <p className="note">Сдаться?</p>
-                  <button className="btn danger" type="button" onClick={() => { send({ type: 'resign' }); setAskResign(false) }}>Да</button>
-                  <button className="btn ghost" type="button" onClick={() => setAskResign(false)}>Нет</button>
+                  <p className="note">{t.resignAsk}</p>
+                  <button className="btn danger" type="button" onClick={() => { send({ type: 'resign' }); setAskResign(false) }}>{t.yes}</button>
+                  <button className="btn ghost" type="button" onClick={() => setAskResign(false)}>{t.no}</button>
                 </>
               )}
               {((room.phase === 'setup' && you) || yourTurn) && !room.result && !askResign && (
-                <button className="btn danger" type="button" onClick={() => setAskResign(true)}>Сдаться</button>
+                <button className="btn danger" type="button" onClick={() => setAskResign(true)}>{t.resign}</button>
               )}
               {yourTurn && !askResign && !answering && room.drawOffer === null && (
-                <button className="btn" type="button" onClick={() => send({ type: 'offer' })}>Ничья</button>
+                <button className="btn" type="button" onClick={() => send({ type: 'offer' })}>{t.draw}</button>
               )}
               {answering && (
                 <>
-                  <button className="btn primary" type="button" onClick={() => send({ type: 'accept' })}>Принять ничью</button>
-                  <button className="btn ghost" type="button" onClick={() => send({ type: 'decline' })}>Отклонить</button>
+                  <button className="btn primary" type="button" onClick={() => send({ type: 'accept' })}>{t.acceptDraw}</button>
+                  <button className="btn ghost" type="button" onClick={() => send({ type: 'decline' })}>{t.decline}</button>
                 </>
               )}
             </div>
           </aside>
           {room.phase === 'play' && (
             <div className="scrub">
-              <button className="btn" type="button" aria-label="Предыдущий ход" disabled={ply === 0} onClick={() => { atTipRef.current = false; setPly((current) => Math.max(0, current - 1)); setSel(null); setPromo(null) }}>
+              <button className="btn" type="button" aria-label={t.prev} disabled={ply === 0} onClick={() => { atTipRef.current = false; setPly((current) => Math.max(0, current - 1)); setSel(null); setPromo(null) }}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 L7 12 L15 20" /></svg>
               </button>
-              <button className="btn" type="button" aria-label="Следующий ход" disabled={ply === room.moves.length} onClick={() => { setPly((current) => { const next = Math.min(room.moves.length, current + 1); atTipRef.current = next === room.moves.length; return next }); setSel(null); setPromo(null) }}>
+              <button className="btn" type="button" aria-label={t.next} disabled={ply === room.moves.length} onClick={() => { setPly((current) => { const next = Math.min(room.moves.length, current + 1); atTipRef.current = next === room.moves.length; return next }); setSel(null); setPromo(null) }}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 L17 12 L9 20" /></svg>
               </button>
             </div>
           )}
-        </div>
+        </div>}
       </div>
     </main>
   )

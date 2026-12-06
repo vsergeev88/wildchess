@@ -1,16 +1,16 @@
 import { applyMove, fileOf, inCheck, legalMoves, rankOf, squareName } from './board.ts'
 import type { Move, PieceType, Position } from './types.ts'
 
-const LETTER: Record<PieceType, string> = {
+const RU: Record<Exclude<PieceType, 'p'>, string> = {
   k: 'Кр',
   q: 'Ф',
   r: 'Л',
   b: 'С',
   n: 'К',
-  p: '',
 }
 
-export function formatMove(pos: Position, move: Move): string {
+export function formatMove(pos: Position, move: Move, letters: Record<Exclude<PieceType, 'p'>, string> = RU): string {
+  const mark = (type: PieceType) => (type === 'p' ? '' : letters[type])
   const next = applyMove(pos, move)
   const check = inCheck(next, next.turn)
   const mate = check && legalMoves(next).length === 0
@@ -20,7 +20,7 @@ export function formatMove(pos: Position, move: Move): string {
     const core = capture
       ? `${String.fromCharCode(97 + fileOf(move.from))}x${squareName(move.to)}`
       : squareName(move.to)
-    const promo = move.promotion ? LETTER[move.promotion] : ''
+    const promo = move.promotion ? mark(move.promotion) : ''
     return core + promo + suffix
   }
   const rivals = legalMoves(pos).filter(
@@ -41,7 +41,7 @@ export function formatMove(pos: Position, move: Move): string {
     else disambiguation = `${String.fromCharCode(97 + file)}${rank + 1}`
   }
   const capture = move.captured || move.enPassant ? 'x' : ''
-  return `${LETTER[move.piece]}${disambiguation}${capture}${squareName(move.to)}${suffix}`
+  return `${mark(move.piece)}${disambiguation}${capture}${squareName(move.to)}${suffix}`
 }
 
 export function transcript(pos: Position, moves: Move[]): string[] {

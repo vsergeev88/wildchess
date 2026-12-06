@@ -4,9 +4,12 @@ import { findKing, inCheck, legalMoves } from './game/board.ts'
 import { playMove, replay, startMatch } from './game/match.ts'
 import { formatMove } from './game/notation.ts'
 import { pickComputerRank } from './game/setup.ts'
-import { CLASSICAL, type Color, type GameResult, type Match, type Move, type PieceType } from './game/types.ts'
+import { CLASSICAL, type Color, type Match, type Move, type PieceType } from './game/types.ts'
+import { resultText, type Messages } from './i18n.ts'
+import { useI18n } from './I18n.tsx'
 import { go } from './route.ts'
 import { Board, type Hint } from './ui/Board.tsx'
+import { FocusToggle } from './ui/FocusToggle.tsx'
 
 type Mode = 'ai' | 'hotseat'
 
@@ -269,39 +272,28 @@ function reducer(state: State, action: Action): State {
   }
 }
 
-function resultText(result: GameResult): string {
-  switch (result.type) {
-    case 'mate':
-      return result.winner === 'w' ? 'Мат. Победа белых' : 'Мат. Победа чёрных'
-    case 'stalemate':
-      return 'Пат. Ничья'
-    case 'repetition':
-      return 'Троекратное повторение. Ничья'
-    case 'fifty':
-      return 'Правило 50 ходов. Ничья'
-    case 'dead':
-      return 'Мёртвая позиция. Ничья'
-    case 'resign':
-      return result.winner === 'w' ? 'Чёрные сдались' : 'Белые сдались'
-    case 'agreement':
-      return 'Ничья по соглашению'
-  }
-}
-
-function notation(white: PieceType[], black: PieceType[], moves: Move[]): string[] {
+function notation(white: PieceType[], black: PieceType[], moves: Move[], letters: Messages['letters']): string[] {
   let match = startMatch(white, black)
   const lines: string[] = []
   for (const move of moves) {
-    lines.push(formatMove(match.pos, move))
+    lines.push(formatMove(match.pos, move, letters))
     match = playMove(match, move)
   }
   return lines
 }
 
 export default function App() {
+  const { t } = useI18n()
   const [state, dispatch] = useReducer(reducer, { kind: 'home' })
   const [joinCode, setJoinCode] = useState('')
-  const [netError, setNetError] = useState('')
+  const [netError, setNetError] = useState(false)
+  const [bare, setBare] = useState(false)
+  const boardScreen = state.kind === 'setup' || state.kind === 'game'
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('bare', bare && boardScreen)
+    return () => document.documentElement.classList.remove('bare')
+  }, [bare, boardScreen])
 
   useEffect(() => {
     if (state.kind !== 'game' || !state.thinking) return
@@ -323,46 +315,50 @@ export default function App() {
   if (state.kind === 'home') {
     return (
       <main className="home">
-        <section className="card">
-          <h1 className="title">Дикие шахматы</h1>
-          <p className="lead">
-            Классические шахматы с произвольной расстановкой фигур заднего ряда и со взятием собственных фигур.
-          </p>
-          <ul className="rules">
-            <li>Задний ряд — король, ферзь, две ладьи, два слона и два коня в любом порядке. Пешки стоят на своих местах.</li>
-            <li>Свою фигуру можно взять тем же ходом, что и чужую.</li>
-            <li>Рокировки нет. Мат, пат и остальные правила шахмат сохраняются.</li>
-          </ul>
-          <div className="actions">
-            <button className="btn primary" type="button" onClick={() => dispatch({ type: 'ai' })}>
-              Против компьютера
-            </button>
-            <button className="btn" type="button" onClick={() => dispatch({ type: 'hotseat' })}>
-              Вдвоём
-            </button>
-            <button className="btn" type="button" onClick={() => dispatch({ type: 'net' })}>
-              По сети
-            </button>
+        <section className="card home-card">
+          <div className="home-layout">
+            <div className="home-play">
+              <h1 className="title">{t.title}</h1>
+              <div className="actions">
+                <button className="btn primary" type="button" onClick={() => dispatch({ type: 'ai' })}>
+                  {t.vsComputer}
+                </button>
+                <button className="btn" type="button" onClick={() => dispatch({ type: 'hotseat' })}>
+                  {t.hotseat}
+                </button>
+                <button className="btn" type="button" onClick={() => dispatch({ type: 'net' })}>
+                  {t.online}
+                </button>
+              </div>
+              <form
+                className="join"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const code = joinCode.toUpperCase().replace(/[^A-Z0-9]/g, '')
+                  if (code.length === 6) go(`/room/${code}`)
+                }}
+              >
+                <input
+                  className="code"
+                  value={joinCode}
+                  maxLength={6}
+                  autoCapitalize="characters"
+                  placeholder={t.roomCode}
+                  aria-label={t.roomCode}
+                  onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
+                />
+                <button className="btn" type="submit">{t.enter}</button>
+              </form>
+            </div>
+            <aside className="home-about">
+              <p className="lead">{t.lead}</p>
+              <ul className="rules">
+                <li>{t.ruleRank}</li>
+                <li>{t.ruleOwn}</li>
+                <li>{t.ruleCastle}</li>
+              </ul>
+            </aside>
           </div>
-          <form
-            className="join"
-            onSubmit={(event) => {
-              event.preventDefault()
-              const code = joinCode.toUpperCase().replace(/[^A-Z0-9]/g, '')
-              if (code.length === 6) go(`/room/${code}`)
-            }}
-          >
-            <input
-              className="code"
-              value={joinCode}
-              maxLength={6}
-              autoCapitalize="characters"
-              placeholder="Код комнаты"
-              aria-label="Код комнаты"
-              onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
-            />
-            <button className="btn" type="submit">Войти</button>
-          </form>
         </section>
       </main>
     )
@@ -370,7 +366,7 @@ export default function App() {
 
   if (state.kind === 'net') {
     const choose = (choice: 'w' | 'b' | 'random') => {
-      setNetError('')
+      setNetError(false)
       void fetch('/api/rooms', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -380,19 +376,19 @@ export default function App() {
         const body = (await res.json()) as { code: string; secret: string }
         localStorage.setItem(`wildchess-seat:${body.code}`, body.secret)
         go(`/room/${body.code}`)
-      }).catch(() => setNetError('Не удалось создать комнату'))
+      }).catch(() => setNetError(true))
     }
     return (
       <main className="home">
         <section className="card">
-          <h1>Кем играть?</h1>
-          <p className="lead">Белые ходят первыми и первыми расставляют фигуры. Случайная сторона определится, когда соперник войдёт.</p>
-          {netError && <p className="note">{netError}</p>}
+          <h1>{t.who}</h1>
+          <p className="lead">{t.netLead}</p>
+          {netError && <p className="note">{t.createFail}</p>}
           <div className="actions">
-            <button className="btn primary" type="button" onClick={() => choose('w')}>Белые</button>
-            <button className="btn" type="button" onClick={() => choose('b')}>Чёрные</button>
-            <button className="btn" type="button" onClick={() => choose('random')}>Случайная сторона</button>
-            <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'back' })}>Назад</button>
+            <button className="btn primary" type="button" onClick={() => choose('w')}>{t.white}</button>
+            <button className="btn" type="button" onClick={() => choose('b')}>{t.black}</button>
+            <button className="btn" type="button" onClick={() => choose('random')}>{t.random}</button>
+            <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'back' })}>{t.back}</button>
           </div>
         </section>
       </main>
@@ -403,17 +399,17 @@ export default function App() {
     return (
       <main className="home">
         <section className="card">
-          <h1>Кем играть?</h1>
-          <p className="lead">Белые ходят первыми. Ваши фигуры стоят снизу. Чёрные расставляют свой ряд раньше компьютера.</p>
+          <h1>{t.who}</h1>
+          <p className="lead">{t.colorLead}</p>
           <div className="actions">
             <button className="btn primary" type="button" onClick={() => dispatch({ type: 'color', color: 'w' })}>
-              Белые
+              {t.white}
             </button>
             <button className="btn" type="button" onClick={() => dispatch({ type: 'color', color: 'b' })}>
-              Чёрные
+              {t.black}
             </button>
             <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'back' })}>
-              Назад
+              {t.back}
             </button>
           </div>
         </section>
@@ -443,23 +439,23 @@ export default function App() {
       hints.set(move.to, move.captured || move.enPassant ? (enemy ? 'enemy' : 'own') : 'quiet')
     }
   }
-  const lines = state.kind === 'game' ? notation(state.white, state.black, state.match.moves) : []
+  const lines = state.kind === 'game' ? notation(state.white, state.black, state.match.moves, t.letters) : []
   const browsing = past !== null
   const status = state.kind === 'setup'
     ? state.side === 'w'
-      ? 'Расстановка белых'
-      : 'Расстановка чёрных'
+      ? t.setupWhite
+      : t.setupBlack
     : browsing
       ? state.view === 0
-        ? 'Начальная позиция'
+        ? t.startPos
         : lines[state.view - 1]
       : state.thinking
-        ? 'Компьютер думает…'
+        ? t.thinking
         : state.match.result
-          ? resultText(state.match.result)
+          ? resultText(state.match.result, t)
           : state.match.pos.turn === 'w'
-            ? 'Ход белых'
-            : 'Ход чёрных'
+            ? t.turnWhite
+            : t.turnBlack
   const rows = []
   for (let i = 0; i < lines.length; i += 2) {
     rows.push({ n: i / 2 + 1, w: lines[i], b: lines[i + 1] ?? '' })
@@ -468,9 +464,12 @@ export default function App() {
   const yourTurn = state.kind === 'game' && !browsing && !state.thinking && state.match.result === null && (state.mode === 'hotseat' || state.match.pos.turn === state.human)
   const answering = state.kind === 'game' && state.drawOffer !== null && state.drawOffer !== state.match.pos.turn
 
+  const setup = state.kind === 'setup'
+  const gameClass = ['game', bare ? 'bare' : '', bare && setup ? 'bare-setup' : ''].filter(Boolean).join(' ')
+
   return (
     <main className="shell">
-      <div className="game">
+      <div className={gameClass}>
         <div className="board-wrap">
           <Board
             board={board}
@@ -502,23 +501,38 @@ export default function App() {
             onPromo={(piece) => dispatch({ type: 'promo', piece })}
           />
         </div>
-        <div className="side">
+        {bare && (
+          <div className="bare-tools">
+            {setup && (
+              <button className="btn primary bare-ready" type="button" onClick={() => dispatch({ type: 'ready' })}>
+                {t.ready}
+              </button>
+            )}
+            <FocusToggle bare onToggle={() => setBare(false)} />
+          </div>
+        )}
+        {!bare && <div className="side">
         <aside className="panel">
-          <p className="eyebrow">{state.mode === 'ai' ? 'Против компьютера' : 'Вдвоём на одном экране'}</p>
+          <div className="panel-head">
+            <p className="eyebrow">{state.mode === 'ai' ? t.modeAi : t.modeHotseat}</p>
+            <div className="panel-tools">
+              <FocusToggle bare={false} onToggle={() => setBare(true)} />
+            </div>
+          </div>
           <h2 className="status">{status}</h2>
           {state.mode === 'ai' && state.human && (
-            <p className="note">{state.human === 'w' ? 'Вы играете белыми' : 'Вы играете чёрными'}</p>
+            <p className="note">{state.human === 'w' ? t.youWhite : t.youBlack}</p>
           )}
           {state.kind === 'setup' && (
-            <p className="note">Перетащите фигуру заднего ряда или нажмите две фигуры, чтобы поменять их местами.</p>
+            <p className="note">{t.setupHint}</p>
           )}
           {state.kind === 'game' && state.drawOffer && (
-            <p className="note">Предложение ничьей. Ход соперника отклоняет его.</p>
+            <p className="note">{t.drawNote}</p>
           )}
-          {browsing && <p className="note">Чтобы сделать ход, вернитесь к последней позиции.</p>}
+          {browsing && <p className="note">{t.browseNote}</p>}
           {state.kind === 'game' && (
-            <div className="moves" aria-label="Запись партии">
-              {rows.length === 0 && <p className="note">Пока нет ходов</p>}
+            <div className="moves" aria-label={t.moves}>
+              {rows.length === 0 && <p className="note">{t.noMoves}</p>}
               {rows.map((row) => (
                 <div className="move-row" key={row.n}>
                   <span className="move-no">{row.n}</span>
@@ -532,52 +546,52 @@ export default function App() {
             {state.kind === 'setup' && (
               <>
                 <button className="btn primary" type="button" onClick={() => dispatch({ type: 'ready' })}>
-                  Готово
+                  {t.ready}
                 </button>
                 <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'back' })}>
-                  Назад
+                  {t.back}
                 </button>
               </>
             )}
             {state.kind === 'game' && state.match.result && (
               <button className="btn primary" type="button" onClick={() => dispatch({ type: 'home' })}>
-                К началу
+                {t.toStart}
               </button>
             )}
             {state.kind === 'game' && state.resign && (
               <>
-                <p className="note">Сдаться?</p>
+                <p className="note">{t.resignAsk}</p>
                 <button className="btn danger" type="button" onClick={() => dispatch({ type: 'resign-yes' })}>
-                  Да
+                  {t.yes}
                 </button>
                 <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'resign-no' })}>
-                  Нет
+                  {t.no}
                 </button>
               </>
             )}
             {yourTurn && !state.resign && (
               <button className="btn danger" type="button" onClick={() => dispatch({ type: 'resign-ask' })}>
-                Сдаться
+                {t.resign}
               </button>
             )}
             {yourTurn && !state.resign && state.mode === 'hotseat' && !answering && state.drawOffer === null && (
               <button className="btn" type="button" onClick={() => dispatch({ type: 'offer' })}>
-                Ничья
+                {t.draw}
               </button>
             )}
             {state.kind === 'game' && answering && yourTurn && (
               <>
                 <button className="btn primary" type="button" onClick={() => dispatch({ type: 'accept' })}>
-                  Принять ничью
+                  {t.acceptDraw}
                 </button>
                 <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'decline' })}>
-                  Отклонить
+                  {t.decline}
                 </button>
               </>
             )}
             {state.kind === 'game' && !browsing && state.mode === 'ai' && state.match.result === null && !state.thinking && lastHumanPly(state) >= 0 && (
               <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'undo' })}>
-                Отменить
+                {t.undo}
               </button>
             )}
           </div>
@@ -587,7 +601,7 @@ export default function App() {
             <button
               className="btn"
               type="button"
-              aria-label="Предыдущий ход"
+              aria-label={t.prev}
               disabled={state.view === 0}
               onClick={() => dispatch({ type: 'view', delta: -1 })}
             >
@@ -598,7 +612,7 @@ export default function App() {
             <button
               className="btn"
               type="button"
-              aria-label="Следующий ход"
+              aria-label={t.next}
               disabled={state.view === state.match.moves.length}
               onClick={() => dispatch({ type: 'view', delta: 1 })}
             >
@@ -608,7 +622,7 @@ export default function App() {
             </button>
           </div>
         )}
-        </div>
+        </div>}
       </div>
     </main>
   )
