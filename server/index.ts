@@ -125,6 +125,9 @@ const types: Record<string, string> = {
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.json': 'application/json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.woff2': 'font/woff2',
 }
 
@@ -139,7 +142,14 @@ async function serveStatic(urlPath: string, res: import('node:http').ServerRespo
   const file = await existingFile(target)
   const chosen = file ?? path.join(dist, 'index.html')
   const body = await readFile(chosen)
-  res.writeHead(200, { 'content-type': types[path.extname(chosen)] ?? 'application/octet-stream' })
+  const ext = path.extname(chosen)
+  const headers: Record<string, string> = {
+    'content-type': types[ext] ?? 'application/octet-stream',
+  }
+  if (ext === '.html') {
+    headers.link = '</llms.txt>; rel="describedby"; type="text/plain", </llms-full.txt>; rel="alternate"; type="text/plain"'
+  }
+  res.writeHead(200, headers)
   res.end(body)
 }
 

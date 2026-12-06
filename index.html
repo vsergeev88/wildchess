@@ -4,12 +4,55 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Классические шахматы с произвольной расстановкой фигур заднего ряда и со взятием собственных фигур." />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:title" content="Дикие шахматы" />
+    <meta property="og:description" content="Классические шахматы с произвольной расстановкой фигур заднего ряда и со взятием собственных фигур." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Дикие шахматы" />
+    <meta name="twitter:description" content="Классические шахматы с произвольной расстановкой фигур заднего ряда и со взятием собственных фигур." />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Краткое описание для языковых моделей" />
+    <link rel="alternate" type="text/plain" href="/llm.txt" title="Краткое описание для языковых моделей" />
+    <link rel="alternate" type="text/plain" href="/llms-full.txt" title="Полные правила" />
+    <link rel="alternate" type="text/markdown" href="/index.md" title="Главная в Markdown" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Дикие шахматы",
+        "alternateName": "Wild Chess",
+        "description": "Классические шахматы с произвольной расстановкой фигур заднего ряда и со взятием собственных фигур.",
+        "inLanguage": "ru",
+        "genre": ["Chess", "Board game"],
+        "playMode": ["SinglePlayer", "MultiPlayer"],
+        "numberOfPlayers": {
+          "@type": "QuantitativeValue",
+          "minValue": 1,
+          "maxValue": 2
+        },
+        "gamePlatform": "Web browser",
+        "applicationCategory": "Game",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "RUB"
+        }
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,560;7..72,700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet" />
     <title>Дикие шахматы</title>
   </head>
   <body>
+    <noscript>
+      <h1>Дикие шахматы</h1>
+      <p>Классические шахматы с произвольной расстановкой фигур заднего ряда и со взятием собственных фигур.</p>
+      <p>Полные правила: <a href="/llms-full.txt">/llms-full.txt</a>. Кратко для языковых моделей: <a href="/llms.txt">/llms.txt</a>.</p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
