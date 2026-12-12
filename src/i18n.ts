@@ -92,6 +92,7 @@ const en: Messages = {
   ruleRank: 'Pick pieces from the list: one king, queen, two rooks, bishops, knights, and eight pawns on the pawn rank.',
   pieceDesc: {
     d: 'Death replaces the queen. It moves like a pawn and passes through any piece except a king. Only a king can capture it. It cannot capture, and it wins on the far rank even if that square is occupied.',
+    s: 'Shield replaces a knight. It moves and captures like a king. An enemy cannot step onto empty squares next to it, but may capture pieces that stand there.',
   },
   ruleOwn: 'You may capture your own piece, just as you capture an opponent’s.',
   ruleCastle: 'There is no castling. Checkmate, stalemate and the other rules of chess remain.',
@@ -124,7 +125,7 @@ const en: Messages = {
   classic: 'Classic',
   special: 'Non-standard',
   fillPawns: 'Fill pawn row',
-  names: { k: 'King', q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight', p: 'Pawn', d: 'Death' },
+  names: { k: 'King', q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight', p: 'Pawn', d: 'Death', s: 'Shield' },
   winWhite: 'White wins',
   winBlack: 'Black wins',
   drawNote: 'A draw is offered. The opponent’s move declines it.',
@@ -172,8 +173,9 @@ const en: Messages = {
     n: ['white knight', 'black knight'],
     p: ['white pawn', 'black pawn'],
     d: ['Death', 'Death'],
+    s: ['white shield', 'black shield'],
   },
-  letters: { k: 'K', q: 'Q', r: 'R', b: 'B', n: 'N', d: 'D' },
+  letters: { k: 'K', q: 'Q', r: 'R', b: 'B', n: 'N', d: 'D', s: 'S' },
 }
 
 const zh: Messages = {
@@ -183,6 +185,7 @@ const zh: Messages = {
   ruleRank: '从列表中摆放棋子：王、后、双车、双象、双马各一枚，兵摆在兵行。',
   pieceDesc: {
     d: '死神替代后，像兵一样前进，可穿过除王以外的棋子。只有王能吃掉它。它不能吃子，到达对方底线即获胜，即使该格有棋子。',
+    s: '盾替代马。它像王一样走和吃。对方不能走进它旁边的空格，但仍可吃掉站在那些格子上的棋子。',
   },
   ruleOwn: '吃自己的棋子，和吃对方的棋子是同一种走法。',
   ruleCastle: '不能王车易位。将死、逼和以及其余规则仍按国际象棋。',
@@ -215,7 +218,7 @@ const zh: Messages = {
   classic: '经典棋子',
   special: '特殊棋子',
   fillPawns: '排满兵',
-  names: { k: '王', q: '后', r: '车', b: '象', n: '马', p: '兵', d: '死神' },
+  names: { k: '王', q: '后', r: '车', b: '象', n: '马', p: '兵', d: '死神', s: '盾' },
   winWhite: '白方胜',
   winBlack: '黑方胜',
   drawNote: '已提和。对手走棋即视为拒绝。',
@@ -263,8 +266,9 @@ const zh: Messages = {
     n: ['白马', '黑马'],
     p: ['白兵', '黑兵'],
     d: ['死神', '死神'],
+    s: ['白盾', '黑盾'],
   },
-  letters: { k: '王', q: '后', r: '车', b: '象', n: '马', d: '死' },
+  letters: { k: '王', q: '后', r: '车', b: '象', n: '马', d: '死', s: '盾' },
 }
 
 const hi: Messages = {
@@ -274,6 +278,7 @@ const hi: Messages = {
   ruleRank: 'सूची से मोहरे रखें: एक राजा, वज़ीर, दो हाथी, दो ऊँट, दो घोड़े और आठ प्यादे प्यादों की पंक्ति पर।',
   pieceDesc: {
     d: 'मृत्यु वज़ीर की जगह प्यादे की तरह चलती है और राजा को छोड़ हर मोहरे के आर-पार जाती है। केवल राजा इसे मार सकता है। यह नहीं मारती, और आखिरी पंक्ति पर कब्जे के बावजूद जीत देती है।',
+    s: 'ढाल घोड़े की जगह है। राजा की तरह चलती और मारती है। दुश्मन खाली पड़ोसी खानों पर नहीं जा सकता, पर वहाँ खड़ी मोहरे को मार सकता है।',
   },
   ruleOwn: 'अपनी मोहरे को भी उसी चाल से खा सकते हैं, जैसे प्रतिद्वंद्वी की।',
   ruleCastle: 'किल्लबंदी नहीं है। शह और मात, गतिरोध और बाकी नियम शतरंज के ही रहते हैं।',
@@ -306,7 +311,7 @@ const hi: Messages = {
   classic: 'पारंपरिक',
   special: 'विशेष',
   fillPawns: 'प्यादे भरें',
-  names: { k: 'राजा', q: 'वज़ीर', r: 'हाथी', b: 'ऊँट', n: 'घोड़ा', p: 'प्यादा', d: 'मृत्यु' },
+  names: { k: 'राजा', q: 'वज़ीर', r: 'हाथी', b: 'ऊँट', n: 'घोड़ा', p: 'प्यादा', d: 'मृत्यु', s: 'ढाल' },
   winWhite: 'श्वेत जीते',
   winBlack: 'काले जीते',
   drawNote: 'बराबरी का प्रस्ताव है। प्रतिद्वंद्वी की चाल उसे अस्वीकार कर देती है।',
@@ -354,8 +359,9 @@ const hi: Messages = {
     n: ['श्वेत घोड़ा', 'काला घोड़ा'],
     p: ['श्वेत प्यादा', 'काला प्यादा'],
     d: ['मृत्यु', 'मृत्यु'],
+    s: ['सफेद ढाल', 'काली ढाल'],
   },
-  letters: { k: 'रा', q: 'व', r: 'हा', b: 'ऊ', n: 'घ', d: 'मृ' },
+  letters: { k: 'रा', q: 'व', r: 'हा', b: 'ऊ', n: 'घ', d: 'मृ', s: 'ढा' },
 }
 
 const es: Messages = {
@@ -365,6 +371,7 @@ const es: Messages = {
   ruleRank: 'Coloca las piezas desde la lista: rey, dama, dos torres, dos alfiles, dos caballos y ocho peones en su fila.',
   pieceDesc: {
     d: 'La Muerte sustituye a la dama. Avanza como un peón y atraviesa cualquier pieza salvo el rey. Solo el rey puede capturarla. No captura y gana en la última fila aunque esté ocupada.',
+    s: 'El Escudo sustituye a un caballo. Se mueve y captura como el rey. El rival no puede entrar en las casillas vacías vecinas, pero sí puede capturar las piezas que estén ahí.',
   },
   ruleOwn: 'Se puede capturar una pieza propia del mismo modo que una del rival.',
   ruleCastle: 'No hay enroque. El jaque mate, el ahogado y el resto de reglas del ajedrez se mantienen.',
@@ -397,7 +404,7 @@ const es: Messages = {
   classic: 'Clásicas',
   special: 'Especiales',
   fillPawns: 'Completar peones',
-  names: { k: 'Rey', q: 'Dama', r: 'Torre', b: 'Alfil', n: 'Caballo', p: 'Peón', d: 'Muerte' },
+  names: { k: 'Rey', q: 'Dama', r: 'Torre', b: 'Alfil', n: 'Caballo', p: 'Peón', d: 'Muerte', s: 'Escudo' },
   winWhite: 'Ganan las blancas',
   winBlack: 'Ganan las negras',
   drawNote: 'Hay una oferta de tablas. La jugada del rival la rechaza.',
@@ -445,8 +452,9 @@ const es: Messages = {
     n: ['caballo blanco', 'caballo negro'],
     p: ['peón blanco', 'peón negro'],
     d: ['Muerte', 'Muerte'],
+    s: ['escudo blanco', 'escudo negro'],
   },
-  letters: { k: 'R', q: 'D', r: 'T', b: 'A', n: 'C', d: 'M' },
+  letters: { k: 'R', q: 'D', r: 'T', b: 'A', n: 'C', d: 'M', s: 'E' },
 }
 
 const fr: Messages = {
@@ -456,6 +464,7 @@ const fr: Messages = {
   ruleRank: 'Placez les pièces depuis la liste : un roi, une dame, deux tours, deux fous, deux cavaliers et huit pions sur leur rangée.',
   pieceDesc: {
     d: 'La Mort remplace la dame. Elle avance comme un pion et traverse toute pièce sauf le roi. Seul le roi peut la prendre. Elle ne capture pas et gagne sur la dernière rangée même occupée.',
+    s: 'Le Bouclier remplace un cavalier. Il marche et prend comme le roi. L’adversaire ne peut pas entrer dans les cases vides voisines, mais peut y prendre les pièces.',
   },
   ruleOwn: 'On peut prendre sa propre pièce, comme celle de l’adversaire.',
   ruleCastle: 'Pas de roque. Le mat, le pat et les autres règles des échecs restent.',
@@ -488,7 +497,7 @@ const fr: Messages = {
   classic: 'Classiques',
   special: 'Spéciales',
   fillPawns: 'Compléter les pions',
-  names: { k: 'Roi', q: 'Dame', r: 'Tour', b: 'Fou', n: 'Cavalier', p: 'Pion', d: 'Mort' },
+  names: { k: 'Roi', q: 'Dame', r: 'Tour', b: 'Fou', n: 'Cavalier', p: 'Pion', d: 'Mort', s: 'Bouclier' },
   winWhite: 'Les blancs gagnent',
   winBlack: 'Les noirs gagnent',
   drawNote: 'Une nulle est proposée. Le coup de l’adversaire la refuse.',
@@ -536,8 +545,9 @@ const fr: Messages = {
     n: ['cavalier blanc', 'cavalier noir'],
     p: ['pion blanc', 'pion noir'],
     d: ['Mort', 'Mort'],
+    s: ['bouclier blanc', 'bouclier noir'],
   },
-  letters: { k: 'R', q: 'D', r: 'T', b: 'F', n: 'C', d: 'M' },
+  letters: { k: 'R', q: 'D', r: 'T', b: 'F', n: 'C', d: 'M', s: 'B' },
 }
 
 const ar: Messages = {
@@ -547,6 +557,7 @@ const ar: Messages = {
   ruleRank: 'ضع القطع من القائمة: ملك ووزير ورختان وفيلان وحصانان وثمانية بيادق في صف البيادق.',
   pieceDesc: {
     d: 'الموت يحل محل الوزير ويتقدم مثل البيدق ويمر عبر أي قطعة إلا الملك. الملك وحده يقدر أن يأكله. لا يأكل ويفوز في الصف الأخير حتى إن كان مشغولاً.',
+    s: 'الدرع يحل محل الحصان. يتحرك ويأكل كالملك. الخصم لا يدخل المربعات الفارغة المجاورة، لكنه قد يأكل القطع الواقفة هناك.',
   },
   ruleOwn: 'يمكن أكل قطعتك بالطريقة نفسها التي تأكل بها قطعة الخصم.',
   ruleCastle: 'لا قلعة. يبقى الكش مات والخنق وبقية قواعد الشطرنج.',
@@ -579,7 +590,7 @@ const ar: Messages = {
   classic: 'تقليدية',
   special: 'خاصة',
   fillPawns: 'أكمل صف البيادق',
-  names: { k: 'ملك', q: 'وزير', r: 'رخ', b: 'فيل', n: 'حصان', p: 'بيدق', d: 'الموت' },
+  names: { k: 'ملك', q: 'وزير', r: 'رخ', b: 'فيل', n: 'حصان', p: 'بيدق', d: 'الموت', s: 'درع' },
   winWhite: 'فوز الأبيض',
   winBlack: 'فوز الأسود',
   drawNote: 'اقتراح تعادل. نقل الخصم يرفضه.',
@@ -627,8 +638,9 @@ const ar: Messages = {
     n: ['حصان أبيض', 'حصان أسود'],
     p: ['بيدق أبيض', 'بيدق أسود'],
     d: ['الموت', 'الموت'],
+    s: ['درع أبيض', 'درع أسود'],
   },
-  letters: { k: 'م', q: 'و', r: 'ر', b: 'ف', n: 'ح', d: 'مو' },
+  letters: { k: 'م', q: 'و', r: 'ر', b: 'ف', n: 'ح', d: 'مو', s: 'د' },
 }
 
 const bn: Messages = {
@@ -638,6 +650,7 @@ const bn: Messages = {
   ruleRank: 'তালিকা থেকে ঘুঁটি সাজান: এক রাজা, মন্ত্রী, দুই হাতি, দুই গজ, দুই ঘোড়া এবং আটটি বোড়ে বোড়ের সারিতে।',
   pieceDesc: {
     d: 'মৃত্যু মন্ত্রীর বদলে বোড়ের মতো এগোয় এবং রাজা ছাড়া যেকোনো ঘুঁটির ভেতর দিয়ে যায়। শুধু রাজা একে খেতে পারে। এটি খায় না, এবং শেষ সারি ঘেরা থাকলেও জয় দেয়।',
+    s: 'ঢাল ঘোড়ার বদলে। রাজার মতো চলে ও খায়। প্রতিপক্ষ পাশের খালি ঘরে ঢুকতে পারে না, কিন্তু সেখানকার ঘুঁটি খেতে পারে।',
   },
   ruleOwn: 'নিজের ঘুঁটিও প্রতিপক্ষের ঘুঁটির মতোই খাওয়া যায়।',
   ruleCastle: 'ক্যাসলিং নেই। কিস্তিমাত, অচল এবং দাবার বাকি নিয়ম থাকে।',
@@ -670,7 +683,7 @@ const bn: Messages = {
   classic: 'চিরাচরিত',
   special: 'বিশেষ',
   fillPawns: 'বোড়ের সারি পূরণ করুন',
-  names: { k: 'রাজা', q: 'মন্ত্রী', r: 'হাতি', b: 'গজ', n: 'ঘোড়া', p: 'বোড়ে', d: 'মৃত্যু' },
+  names: { k: 'রাজা', q: 'মন্ত্রী', r: 'হাতি', b: 'গজ', n: 'ঘোড়া', p: 'বোড়ে', d: 'মৃত্যু', s: 'ঢাল' },
   winWhite: 'সাদার জয়',
   winBlack: 'কালোর জয়',
   drawNote: 'ড্রয়ের প্রস্তাব। প্রতিপক্ষের চাল সেটি নাকচ করে।',
@@ -718,8 +731,9 @@ const bn: Messages = {
     n: ['সাদা ঘোড়া', 'কালো ঘোড়া'],
     p: ['সাদা বোড়ে', 'কালো বোড়ে'],
     d: ['মৃত্যু', 'মৃত্যু'],
+    s: ['সাদা ঢাল', 'কালো ঢাল'],
   },
-  letters: { k: 'রা', q: 'ম', r: 'হা', b: 'গ', n: 'ঘ', d: 'মৃ' },
+  letters: { k: 'রা', q: 'ম', r: 'হা', b: 'গ', n: 'ঘ', d: 'মৃ', s: 'ঢা' },
 }
 
 const pt: Messages = {
@@ -729,6 +743,7 @@ const pt: Messages = {
   ruleRank: 'Coloque as peças da lista: um rei, dama, duas torres, dois bispos, dois cavalos e oito peões na fila dos peões.',
   pieceDesc: {
     d: 'A Morte substitui a dama. Avança como um peão e atravessa qualquer peça excepto o rei. Só o rei a pode capturar. Não captura e vence na última fila mesmo ocupada.',
+    s: 'O Escudo substitui um cavalo. Move-se e captura como o rei. O adversário não entra nas casas vazias vizinhas, mas pode capturar as peças que lá estejam.',
   },
   ruleOwn: 'Pode capturar a própria peça do mesmo modo que a do adversário.',
   ruleCastle: 'Não há roque. Xeque-mate, afogamento e as outras regras do xadrez continuam.',
@@ -761,7 +776,7 @@ const pt: Messages = {
   classic: 'Clássicas',
   special: 'Especiais',
   fillPawns: 'Completar peões',
-  names: { k: 'Rei', q: 'Dama', r: 'Torre', b: 'Bispo', n: 'Cavalo', p: 'Peão', d: 'Morte' },
+  names: { k: 'Rei', q: 'Dama', r: 'Torre', b: 'Bispo', n: 'Cavalo', p: 'Peão', d: 'Morte', s: 'Escudo' },
   winWhite: 'As brancas ganham',
   winBlack: 'As pretas ganham',
   drawNote: 'Há uma proposta de empate. O lance do adversário recusa-a.',
@@ -809,8 +824,9 @@ const pt: Messages = {
     n: ['cavalo branco', 'cavalo preto'],
     p: ['peão branco', 'peão preto'],
     d: ['Morte', 'Morte'],
+    s: ['escudo branco', 'escudo preto'],
   },
-  letters: { k: 'R', q: 'D', r: 'T', b: 'B', n: 'C', d: 'M' },
+  letters: { k: 'R', q: 'D', r: 'T', b: 'B', n: 'C', d: 'M', s: 'E' },
 }
 
 const ru: Messages = {
@@ -820,6 +836,7 @@ const ru: Messages = {
   ruleRank: 'Расставьте фигуры из списка: король, ферзь, две ладьи, два слона, два коня и восемь пешек на пешечном ряду.',
   pieceDesc: {
     d: 'Смерть заменяет ферзя. Ходит как пешка и проходит сквозь любые фигуры, кроме короля. Взять её может только король. Сама она никого не берёт. Победа — на последней горизонтали, даже если клетка занята.',
+    s: 'Щит заменяет коня. Ходит и берёт как король. Враг не может встать на пустые соседние клетки, но может брать фигуры, которые там стоят.',
   },
   ruleOwn: 'Свою фигуру можно взять тем же ходом, что и чужую.',
   ruleCastle: 'Рокировки нет. Мат, пат и остальные правила шахмат сохраняются.',
@@ -852,7 +869,7 @@ const ru: Messages = {
   classic: 'Классические',
   special: 'Нестандартные',
   fillPawns: 'Заполнить ряд пешками',
-  names: { k: 'Король', q: 'Ферзь', r: 'Ладья', b: 'Слон', n: 'Конь', p: 'Пешка', d: 'Смерть' },
+  names: { k: 'Король', q: 'Ферзь', r: 'Ладья', b: 'Слон', n: 'Конь', p: 'Пешка', d: 'Смерть', s: 'Щит' },
   winWhite: 'Победа белых',
   winBlack: 'Победа чёрных',
   drawNote: 'Предложение ничьей. Ход соперника отклоняет его.',
@@ -900,8 +917,9 @@ const ru: Messages = {
     n: ['белый конь', 'чёрный конь'],
     p: ['белая пешка', 'чёрная пешка'],
     d: ['Смерть', 'Смерть'],
+    s: ['белый щит', 'чёрный щит'],
   },
-  letters: { k: 'Кр', q: 'Ф', r: 'Л', b: 'С', n: 'К', d: 'См' },
+  letters: { k: 'Кр', q: 'Ф', r: 'Л', b: 'С', n: 'К', d: 'См', s: 'Щ' },
 }
 
 export const MESSAGES: Record<Lang, Messages> = { en, zh, hi, es, fr, ar, bn, pt, ru }

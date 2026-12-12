@@ -9,6 +9,7 @@ const GLYPH: Record<PieceType, string> = {
   n: '♞',
   p: '♟',
   d: '☠︎',
+  s: '⛨',
 }
 
 export function PieceView({ piece }: { piece: Piece }) {

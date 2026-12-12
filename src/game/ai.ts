@@ -8,6 +8,7 @@ const MATERIAL: Record<PieceType, number> = {
   r: 500,
   q: 900,
   d: 900,
+  s: 320,
   k: 0,
 }
 
@@ -140,7 +141,7 @@ function evaluate(pos: Position): number {
     let placement = 0
     if (piece.type === 'p') placement = rank * 6 + center * 2
     else if (piece.type === 'd') placement = rank * rank * 12
-    else if (piece.type === 'n' || piece.type === 'b') placement = center * 8
+    else if (piece.type === 'n' || piece.type === 'b' || piece.type === 's') placement = center * 8
     else if (piece.type === 'r') placement = rank * 2
     else if (piece.type === 'q') placement = center * 3
     else placement = (rank === 0 ? 14 : 0) + (3.5 - Math.abs(file - 3.5))

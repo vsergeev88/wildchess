@@ -75,6 +75,14 @@ test('a player can replace the queen with Death in an online match', () => {
   assert.equal(game.match?.pos.board[3]?.type, 'd')
 })
 
+test('a player can replace a knight with a Shield', () => {
+  const game = room()
+  enter(game, 'guest', now, () => 0)
+  const rank = game.white.slice()
+  rank[1] = 's'
+  assert.equal(setRank(game, 'creator', rank, now), null)
+})
+
 test('rematch after a finished game returns both players to setup', () => {
   const game = room()
   enter(game, 'guest', now, () => 0)

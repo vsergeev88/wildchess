@@ -130,7 +130,7 @@ export function squareAttacked(board: (Piece | null)[], target: Square, by: Colo
     const rank = tr + dr
     if (!onBoard(file, rank)) continue
     const piece = board[sqOf(file, rank)]
-    if (piece && piece.color === by && piece.type === 'k') return true
+    if (piece && piece.color === by && (piece.type === 'k' || piece.type === 's')) return true
   }
   const pawnFromRank = by === 'w' ? tr - 1 : tr + 1
   for (const df of [-1, 1]) {
@@ -216,9 +216,24 @@ export function deathWinner(board: Position['board']): Color | null {
   return null
 }
 
+function shieldGuardsEmpty(board: Position['board'], sq: Square, by: Color): boolean {
+  const tf = fileOf(sq)
+  const tr = rankOf(sq)
+  for (const [df, dr] of KING) {
+    const file = tf + df
+    const rank = tr + dr
+    if (!onBoard(file, rank)) continue
+    const piece = board[sqOf(file, rank)]
+    if (piece && piece.color === by && piece.type === 's') return true
+  }
+  return false
+}
+
 export function legalMoves(pos: Position): Move[] {
   const moves: Move[] = []
+  const foe = opposite(pos.turn)
   for (const move of pseudoMoves(pos)) {
+    if (!pos.board[move.to] && shieldGuardsEmpty(pos.board, move.to, foe)) continue
     const next = applyMove(pos, move)
     if (!inCheck(next, pos.turn)) moves.push(move)
   }
@@ -288,7 +303,7 @@ function pseudoMoves(pos: Position): Move[] {
       }
       continue
     }
-    if (piece.type === 'n' || piece.type === 'k') {
+    if (piece.type === 'n' || piece.type === 'k' || piece.type === 's') {
       const steps = piece.type === 'n' ? KNIGHT : KING
       for (const [df, dr] of steps) {
         const tf = file + df

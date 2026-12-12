@@ -1,5 +1,15 @@
 import { CLASSICAL, type PieceType } from './types.ts'
 
+export function validRank(rank: PieceType[]): boolean {
+  if (rank.length !== 8) return false
+  const counts = { k: 0, q: 0, r: 0, b: 0, n: 0, d: 0, s: 0 }
+  for (const piece of rank) {
+    if (typeof piece !== 'string' || piece === 'p' || !Object.hasOwn(counts, piece)) return false
+    counts[piece] += 1
+  }
+  return counts.k === 1 && counts.q + counts.d === 1 && counts.r === 2 && counts.b === 2 && counts.n + counts.s === 2
+}
+
 function permutations(items: PieceType[]): PieceType[][] {
   const out: PieceType[][] = []
   const used = items.map(() => false)

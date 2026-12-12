@@ -1,5 +1,6 @@
 import { legalMoves } from '../src/game/board.ts'
 import { playMove, startMatch } from '../src/game/match.ts'
+import { validRank } from '../src/game/setup.ts'
 import { CLASSICAL } from '../src/game/types.ts'
 import type { Color, GameResult, Match, Move, PieceType } from '../src/game/types.ts'
 
@@ -49,16 +50,6 @@ export function makeCode(rand: () => number, length = 6): string {
 
 export function makeSecret(rand: () => number): string {
   return makeCode(rand, 24)
-}
-
-export function validRank(rank: PieceType[]): boolean {
-  if (rank.length !== 8) return false
-  const counts = { k: 0, q: 0, r: 0, b: 0, n: 0, d: 0 }
-  for (const piece of rank) {
-    if (typeof piece !== 'string' || piece === 'p' || !Object.hasOwn(counts, piece)) return false
-    counts[piece] += 1
-  }
-  return counts.k === 1 && counts.q + counts.d === 1 && counts.r === 2 && counts.b === 2 && counts.n === 2
 }
 
 export function createRoom(choice: Choice, code: string, creatorSecret: string, now: number): Room {

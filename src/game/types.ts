@@ -1,6 +1,6 @@
 export type Color = 'w' | 'b'
 
-export type PieceType = 'k' | 'q' | 'r' | 'b' | 'n' | 'p' | 'd'
+export type PieceType = 'k' | 'q' | 'r' | 'b' | 'n' | 'p' | 'd' | 's'
 
 export type Piece = {
   color: Color

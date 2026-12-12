@@ -60,6 +60,20 @@ test('Смерть на противоположном краю сразу по�
   }
 })
 
+test('Щит ходит как король, закрывает пустые соседние клетки и не мешает взятиям', () => {
+  const pos = parseBoard(['.......k', '........', '........', '....p...', '...S....', 'r..P....', '........', 'K.......'], 'b')
+  const moves = legalMoves(pos)
+  assert.equal(moves.some((m) => m.to === coords('c3') && !m.captured), false)
+  assert.equal(moves.some((m) => m.to === coords('e4') && !m.captured), false)
+  assert.equal(moves.find((m) => m.from === coords('e5') && m.to === coords('d4'))?.captured?.type, 's')
+  assert.equal(moves.find((m) => m.from === coords('a3') && m.to === coords('d3'))?.captured?.type, 'p')
+  const asKing = parseBoard(['.......k', '........', '........', '........', '........', '........', '........', 'KS......'])
+  assert.deepEqual(
+    legalMoves(asKing).filter((m) => m.from === coords('b1')).map((m) => m.to).sort((a, b) => a - b),
+    [coords('a2'), coords('b2'), coords('c1'), coords('c2')].sort((a, b) => a - b),
+  )
+})
+
 test('в классической расстановке 39 ходов, включая взятие своих', () => {
   const match = startMatch(CLASSICAL, CLASSICAL)
   const moves = legalMoves(match.pos)

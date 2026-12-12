@@ -8,6 +8,7 @@ const RU: Record<Exclude<PieceType, 'p'>, string> = {
   b: 'С',
   n: 'К',
   d: 'См',
+  s: 'Щ',
 }
 
 export function formatMove(pos: Position, move: Move, letters: Record<Exclude<PieceType, 'p'>, string> = RU): string {
