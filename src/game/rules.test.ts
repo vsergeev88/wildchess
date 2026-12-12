@@ -4,7 +4,7 @@ import { chooseMove } from './ai.ts'
 import { applyMove, coords, legalMoves, parseBoard, positionKey } from './board.ts'
 import { inspect, playMove, startMatch } from './match.ts'
 import { formatMove } from './notation.ts'
-import { isComputerSetup, pickComputerRank } from './setup.ts'
+import { ARMY_BUDGET, armyCost, isComputerSetup, pickComputerRank, validRank } from './setup.ts'
 import { CLASSICAL, type Match } from './types.ts'
 
 function step(match: Match, from: string, to: string) {
@@ -14,6 +14,16 @@ function step(match: Match, from: string, to: string) {
   if (!move) throw new Error(`нет хода ${from}-${to}`)
   return playMove(match, move)
 }
+
+test('армия сходится по очкам: щит вместо коня или слона', () => {
+  assert.equal(armyCost([...CLASSICAL, ...'pppppppp']) , ARMY_BUDGET)
+  assert.equal(validRank(CLASSICAL), true)
+  assert.equal(validRank(['r', 's', 'b', 'q', 'k', 'b', 'n', 'r']), true)
+  assert.equal(validRank(['r', 'n', 's', 'q', 'k', 's', 'n', 'r']), true)
+  assert.equal(validRank(['r', 's', 's', 'd', 'k', 'b', 'n', 'r']), true)
+  assert.equal(validRank(['r', 'n', 'b', 'q', 'k', 'b', 'n', 'n']), false)
+  assert.equal(validRank(['r', 's', 's', 'q', 'k', 's', 'n', 'r']), false)
+})
 
 test('Смерть идёт только вперёд, может начать с двух клеток и проходит сквозь фигуры', () => {
   const pos = parseBoard(['.......k', '........', '........', '........', '........', '........', '..p.p...', 'K..D....'])

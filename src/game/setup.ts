@@ -1,13 +1,44 @@
 import { CLASSICAL, type PieceType } from './types.ts'
 
+export const PIECE_COST: Record<PieceType, number> = {
+  k: 0,
+  q: 9,
+  r: 5,
+  b: 3,
+  n: 3,
+  p: 1,
+  d: 9,
+  s: 3,
+}
+
+export const STOCK: Record<PieceType, number> = {
+  k: 1,
+  q: 1,
+  r: 2,
+  b: 2,
+  n: 2,
+  p: 8,
+  d: 1,
+  s: 2,
+}
+
+export const ARMY_BUDGET = 39
+
+export function armyCost(pieces: Iterable<PieceType>): number {
+  let total = 0
+  for (const piece of pieces) total += PIECE_COST[piece]
+  return total
+}
+
 export function validRank(rank: PieceType[]): boolean {
   if (rank.length !== 8) return false
-  const counts = { k: 0, q: 0, r: 0, b: 0, n: 0, d: 0, s: 0 }
+  const counts: Record<PieceType, number> = { k: 0, q: 0, r: 0, b: 0, n: 0, p: 0, d: 0, s: 0 }
   for (const piece of rank) {
-    if (typeof piece !== 'string' || piece === 'p' || !Object.hasOwn(counts, piece)) return false
+    if (typeof piece !== 'string' || !Object.hasOwn(counts, piece) || piece === 'p') return false
     counts[piece] += 1
+    if (counts[piece] > STOCK[piece]) return false
   }
-  return counts.k === 1 && counts.q + counts.d === 1 && counts.r === 2 && counts.b === 2 && counts.n + counts.s === 2
+  return counts.k === 1 && armyCost(rank) + 8 * PIECE_COST.p === ARMY_BUDGET
 }
 
 function permutations(items: PieceType[]): PieceType[][] {

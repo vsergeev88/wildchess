@@ -1,14 +1,12 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { rankOf } from '../game/board.ts'
-import { validRank } from '../game/setup.ts'
+import { ARMY_BUDGET, PIECE_COST, STOCK, armyCost, validRank } from '../game/setup.ts'
 import type { Color, Piece, PieceType } from '../game/types.ts'
 import { useI18n } from '../I18n.tsx'
 import { Board } from './Board.tsx'
 import { PieceView } from './Piece.tsx'
 
-const costs = { k: 0, q: 9, r: 5, b: 3, n: 3, p: 1, d: 9, s: 3 }
-const stock = { k: 1, q: 1, r: 2, b: 2, n: 2, p: 8, d: 1, s: 2 }
 const classic: PieceType[] = ['k', 'q', 'r', 'b', 'n', 'p']
 
 type Props = {
@@ -41,12 +39,16 @@ export function Setup({ side, opponent, title, onReady, children }: Props) {
   const [selected, pick] = useState<number | null>(null)
   const [ghost, setGhost] = useState<{ type: PieceType; x: number; y: number } | null>(null)
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null)
-  const remaining = { ...stock }
+  const remaining = { ...STOCK }
+  const owned: PieceType[] = []
   for (const piece of board) {
-    if (piece?.color === side) remaining[piece.type]--
+    if (piece?.color === side) {
+      remaining[piece.type]--
+      owned.push(piece.type)
+    }
   }
-  const row = board.slice(back * 8, back * 8 + 8).flatMap(piece => piece ? [piece.type] : [])
-  const minors = 4 - remaining.n - remaining.s
+  const spent = armyCost(owned)
+  const row = board.slice(back * 8, back * 8 + 8).flatMap((piece) => (piece ? [piece.type] : []))
   const ready = validRank(row) && remaining.p === 0
   const zone = choice === 'p' ? pawns : back
 
@@ -58,14 +60,12 @@ export function Setup({ side, opponent, title, onReady, children }: Props) {
   function place(type: PieceType, sq: number) {
     if (rankOf(sq) !== (type === 'p' ? pawns : back) || !remaining[type]) return
     const next = board.slice()
-    if (type === 'q' || type === 'd') {
-      const other = next.findIndex((p) => p?.color === side && (p.type === 'q' || p.type === 'd'))
-      if (other >= 0) next[other] = null
-    }
-    if ((type === 'n' || type === 's') && minors >= 2 && !(next[sq]?.color === side && (next[sq].type === 'n' || next[sq].type === 's'))) {
-      return
-    }
     next[sq] = { type, color: side }
+    const types: PieceType[] = []
+    for (const piece of next) {
+      if (piece?.color === side) types.push(piece.type)
+    }
+    if (armyCost(types) > ARMY_BUDGET) return
     setBoard(next)
     clear()
   }
@@ -125,8 +125,8 @@ export function Setup({ side, opponent, title, onReady, children }: Props) {
       >
         <div className="reserve-piece-head">
           <PieceView piece={{ type, color: side }} />
-          <span>{t.names[type]}{stock[type] > 1 && <small> ×{remaining[type]}</small>}</span>
-          <b>{costs[type]}</b>
+        <span>{t.names[type]}{STOCK[type] > 1 && <small> ×{remaining[type]}</small>}</span>
+        <b>{PIECE_COST[type]}</b>
         </div>
         {desc && <p className="reserve-piece-desc">{desc}</p>}
       </button>
@@ -146,10 +146,19 @@ export function Setup({ side, opponent, title, onReady, children }: Props) {
             <p className="eyebrow">{title}</p>
             <h2 className="status">{side === 'w' ? t.setupWhite : t.setupBlack}</h2>
             <p className="note">{t.setupHint}</p>
-            <div className="reserve-heading"><strong>{t.classic}</strong><span>{row.length + 8 - remaining.p}/16</span></div>
+            <div className="reserve-heading">
+              <strong>{t.classic}</strong>
+              <span className={spent === ARMY_BUDGET ? 'budget-ok' : 'budget'}>{spent}/{ARMY_BUDGET}</span>
+            </div>
             <div className="reserve-grid">{classic.map((type) => card(type))}</div>
             <button className="fill-pawns" type="button" disabled={!remaining.p} onClick={() => {
-              setBoard(board.map((piece, sq) => rankOf(sq) === pawns ? { type: 'p', color: side } : piece))
+              const next = board.map((piece, sq) => rankOf(sq) === pawns ? { type: 'p' as const, color: side } : piece)
+              const types: PieceType[] = []
+              for (const piece of next) {
+                if (piece?.color === side) types.push(piece.type)
+              }
+              if (armyCost(types) > ARMY_BUDGET) return
+              setBoard(next)
               clear()
             }}>{t.fillPawns}</button>
             <strong className="reserve-heading">{t.special}</strong>

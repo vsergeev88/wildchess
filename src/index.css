@@ -480,6 +480,7 @@ h1 {
   font-size: .86rem;
 }
 .reserve-heading span, .reserve-piece small { color: #b7aa98; font-variant-numeric: tabular-nums; }
+.reserve-heading .budget-ok { color: #e3c38b; }
 .reserve-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
