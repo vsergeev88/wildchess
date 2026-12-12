@@ -178,6 +178,16 @@ export function applyMove(pos: Position, move: Move): Position {
   const board = pos.board.slice()
   const moving = board[move.from]
   if (!moving) return pos
+  if (move.piece === 'd') {
+    board[move.from] = board[move.to]
+    board[move.to] = moving
+    return {
+      board,
+      turn: opposite(pos.turn),
+      ep: null,
+      halfmove: 0,
+    }
+  }
   board[move.from] = null
   if (move.enPassant) {
     board[pos.turn === 'w' ? move.to - 8 : move.to + 8] = null
@@ -194,6 +204,16 @@ export function applyMove(pos: Position, move: Move): Position {
     ep,
     halfmove: reset ? 0 : pos.halfmove + 1,
   }
+}
+
+export function deathWinner(board: Position['board']): Color | null {
+  for (let file = 0; file < 8; file++) {
+    const white = board[56 + file]
+    const black = board[file]
+    if (white?.type === 'd' && white.color === 'w') return 'w'
+    if (black?.type === 'd' && black.color === 'b') return 'b'
+  }
+  return null
 }
 
 export function legalMoves(pos: Position): Move[] {
@@ -215,6 +235,23 @@ function pseudoMoves(pos: Position): Move[] {
     if (!piece || piece.color !== pos.turn) continue
     const file = fileOf(sq)
     const rank = rankOf(sq)
+    if (piece.type === 'd') {
+      const steps = rank === home - forward ? 2 : 1
+      for (let i = 1; i <= steps; i++) {
+        const tr = rank + forward * i
+        if (!onBoard(file, tr)) break
+        if (pos.board[sqOf(file, tr)]?.type === 'k') break
+        moves.push({
+          from: sq,
+          to: sqOf(file, tr),
+          piece: 'd',
+          captured: null,
+          promotion: null,
+          enPassant: false,
+        })
+      }
+      continue
+    }
     if (piece.type === 'p') {
       const rank1 = rank + forward
       if (onBoard(file, rank1)) {
@@ -285,7 +322,7 @@ function pushPawn(
   promote: boolean,
 ): void {
   const captured = board[to]
-  if (captured?.type === 'k') return
+  if (captured?.type === 'k' || captured?.type === 'd') return
   if (promote) {
     for (const promotion of PROMOTIONS) {
       moves.push({ from, to, piece: 'p', captured, promotion, enPassant: false })
@@ -304,6 +341,7 @@ function pushStep(
 ): boolean {
   const captured = board[to]
   if (captured?.type === 'k') return true
+  if (captured?.type === 'd' && piece !== 'k') return true
   moves.push({ from, to, piece, captured, promotion: null, enPassant: false })
   return captured !== null
 }

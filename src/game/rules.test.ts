@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chooseMove } from './ai.ts'
-import { coords, legalMoves, parseBoard, positionKey } from './board.ts'
+import { applyMove, coords, legalMoves, parseBoard, positionKey } from './board.ts'
 import { inspect, playMove, startMatch } from './match.ts'
 import { formatMove } from './notation.ts'
 import { isComputerSetup, pickComputerRank } from './setup.ts'
@@ -14,6 +14,51 @@ function step(match: Match, from: string, to: string) {
   if (!move) throw new Error(`нет хода ${from}-${to}`)
   return playMove(match, move)
 }
+
+test('Смерть идёт только вперёд, может начать с двух клеток и проходит сквозь фигуры', () => {
+  const pos = parseBoard(['.......k', '........', '........', '........', '........', '........', '..p.p...', 'K..D....'])
+  const targets = () => legalMoves(pos).filter((m) => m.piece === 'd').map((m) => m.to)
+  assert.deepEqual(targets(), [coords('d2'), coords('d3')])
+  pos.board[coords('d2')] = { type: 'p', color: 'w' }
+  assert.deepEqual(targets(), [coords('d2'), coords('d3')])
+  const after = applyMove(pos, legalMoves(pos).find((m) => m.to === coords('d2'))!)
+  assert.equal(after.board[coords('d2')]?.type, 'd')
+  assert.equal(after.board[coords('d1')]?.type, 'p')
+  const ep = parseBoard(['.......k', '........', '........', '...Dp...', '........', '........', '........', 'K.......'], 'w', coords('e6'))
+  assert.deepEqual(legalMoves(ep).filter((m) => m.piece === 'd').map((m) => m.to), [coords('d6')])
+})
+
+test('Ладья, конь и пешка не берут Смерть и не проходят сквозь неё', () => {
+  for (const death of ['D', 'd']) {
+    const pos = parseBoard(['.......k', '........', '........', '........', `R..${death}....`, '..P..N..', '........', 'K.......'])
+    const moves = legalMoves(pos)
+    assert.ok(!moves.some((m) => m.to === coords('d4')))
+    assert.ok(!moves.some((m) => m.from === coords('a4') && m.to === coords('e4')))
+  }
+})
+
+test('Король останавливает Смерть и может её взять', () => {
+  const blocked = parseBoard(['........', '........', '........', '...k....', '...D....', '........', '........', 'K.......'])
+  assert.deepEqual(legalMoves(blocked).filter((m) => m.piece === 'd').map((m) => m.to), [])
+  const hunt = parseBoard(['........', '........', '........', '....k...', '...D....', '........', '........', 'K.......'], 'b')
+  const take = legalMoves(hunt).find((m) => m.from === coords('e5') && m.to === coords('d4'))
+  assert.equal(take?.captured?.type, 'd')
+  const after = applyMove(hunt, take!)
+  assert.equal(after.board[coords('d4')]?.type, 'k')
+  assert.equal(after.board[coords('d4')]?.color, 'b')
+})
+
+test('Смерть на противоположном краю сразу побеждает без превращения, даже если клетка занята', () => {
+  for (const color of ['w', 'b'] as const) {
+    const pos = parseBoard(['...n...k', '...D....', '........', '........', '........', '........', '....d...', 'K...N...'], color)
+    const match = { pos, rep: new Map(), moves: [], result: null }
+    const won = color === 'w' ? step(match, 'd7', 'd8') : step(match, 'e2', 'e1')
+    assert.deepEqual(won.result, { type: 'death', winner: color })
+    assert.equal(won.pos.board[won.moves[0].to]?.type, 'd')
+    assert.equal(won.pos.board[won.moves[0].from]?.type, 'n')
+    assert.equal(chooseMove(won.pos, won.rep), null)
+  }
+})
 
 test('в классической расстановке 39 ходов, включая взятие своих', () => {
   const match = startMatch(CLASSICAL, CLASSICAL)

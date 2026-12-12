@@ -54,7 +54,7 @@ export function Board({
 }: Props) {
   const { t } = useI18n()
   const drag = useRef<Drag | null>(null)
-  const suppressClick = useRef(false)
+  const dragged = useRef(false)
   const [ghost, setGhost] = useState<Ghost | null>(null)
   const [hover, setHover] = useState<Square | null>(null)
   const [fromSq, setFromSq] = useState<Square | null>(null)
@@ -82,13 +82,6 @@ export function Board({
     setHover(null)
     setFromSq(null)
     if (!moved) return
-    suppressClick.current = true
-    const blockClick = (event: Event) => {
-      event.preventDefault()
-      event.stopPropagation()
-      window.removeEventListener('click', blockClick, true)
-    }
-    window.addEventListener('click', blockClick, true)
     const to = squareAt(x, y)
     if (to === null || to === current.from) return
     if (zoneRank !== null && rankOf(to) !== zoneRank) return
@@ -125,14 +118,11 @@ export function Board({
           ]
             .filter(Boolean)
             .join(' ')}
-          onClick={() => {
-            if (suppressClick.current) {
-              suppressClick.current = false
-              return
-            }
-            onSquare(sq)
+          onClick={(event) => {
+            if (!event.detail || !dragged.current) onSquare(sq)
           }}
           onPointerDown={(event) => {
+            dragged.current = false
             if (event.button !== 0 || !canDrag(sq)) return
             const bounds = event.currentTarget.closest('.board')?.getBoundingClientRect()
             const size = bounds ? bounds.width / 8 : 48
@@ -147,6 +137,7 @@ export function Board({
             if (!current.moved && dx * dx + dy * dy < 36) return
             if (!current.moved) {
               current.moved = true
+              dragged.current = true
               onPick(current.from)
               setFromSq(current.from)
             }

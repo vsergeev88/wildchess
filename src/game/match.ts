@@ -1,7 +1,9 @@
-import { applyMove, createPosition, inCheck, isDead, legalMoves, opposite, positionKey } from './board.ts'
+import { applyMove, createPosition, deathWinner, inCheck, isDead, legalMoves, opposite, positionKey } from './board.ts'
 import type { GameResult, Match, Move, PieceType, Position } from './types.ts'
 
 export function inspect(pos: Position, repetitions: number): GameResult | null {
+  const winner = deathWinner(pos.board)
+  if (winner) return { type: 'death', winner }
   const moves = legalMoves(pos)
   const check = inCheck(pos, pos.turn)
   if (moves.length === 0 && check) return { type: 'mate', winner: opposite(pos.turn) }

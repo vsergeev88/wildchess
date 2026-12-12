@@ -53,12 +53,12 @@ export function makeSecret(rand: () => number): string {
 
 export function validRank(rank: PieceType[]): boolean {
   if (rank.length !== 8) return false
-  const counts = { k: 0, q: 0, r: 0, b: 0, n: 0 }
+  const counts = { k: 0, q: 0, r: 0, b: 0, n: 0, d: 0 }
   for (const piece of rank) {
-    if (piece === 'p' || counts[piece] === undefined) return false
+    if (typeof piece !== 'string' || piece === 'p' || !Object.hasOwn(counts, piece)) return false
     counts[piece] += 1
   }
-  return counts.k === 1 && counts.q === 1 && counts.r === 2 && counts.b === 2 && counts.n === 2
+  return counts.k === 1 && counts.q + counts.d === 1 && counts.r === 2 && counts.b === 2 && counts.n === 2
 }
 
 export function createRoom(choice: Choice, code: string, creatorSecret: string, now: number): Room {
@@ -145,6 +145,21 @@ export function play(room: Room, secret: string, from: number, to: number, promo
   if (room.drawOffer && room.drawOffer !== color) room.drawOffer = null
   room.match = playMove(room.match, move)
   room.result = room.match.result
+  return null
+}
+
+export function rematch(room: Room, secret: string, now: number): string | null {
+  if (!room.result || room.phase !== 'play' || !room.guestSecret) return 'closed'
+  if (secret !== room.creatorSecret && secret !== room.guestSecret) return 'seat'
+  room.lastSeen = now
+  room.white = [...CLASSICAL]
+  room.black = [...CLASSICAL]
+  room.whiteReady = false
+  room.blackReady = false
+  room.phase = 'setup'
+  room.match = null
+  room.result = null
+  room.drawOffer = null
   return null
 }
 

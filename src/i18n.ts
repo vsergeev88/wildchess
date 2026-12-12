@@ -37,10 +37,18 @@ export type Messages = {
   modeAi: string
   modeHotseat: string
   setupHint: string
+  classic: string
+  special: string
+  fillPawns: string
+  names: Record<PieceType, string>
+  pieceDesc: Partial<Record<PieceType, string>>
+  winWhite: string
+  winBlack: string
   drawNote: string
   browseNote: string
   noMoves: string
   ready: string
+  playAgain: string
   toStart: string
   resignAsk: string
   yes: string
@@ -81,7 +89,10 @@ const en: Messages = {
   language: 'Language',
   title: 'Wild Chess',
   lead: 'Classical chess with a free back rank and the right to capture your own pieces.',
-  ruleRank: 'The back rank is a king, a queen, two rooks, two bishops and two knights in any order. Pawns stay where they are.',
+  ruleRank: 'Pick pieces from the list: one king, queen, two rooks, bishops, knights, and eight pawns on the pawn rank.',
+  pieceDesc: {
+    d: 'Death replaces the queen. It moves like a pawn and passes through any piece except a king. Only a king can capture it. It cannot capture, and it wins on the far rank even if that square is occupied.',
+  },
   ruleOwn: 'You may capture your own piece, just as you capture an opponent’s.',
   ruleCastle: 'There is no castling. Checkmate, stalemate and the other rules of chess remain.',
   vsComputer: 'Against the computer',
@@ -109,11 +120,18 @@ const en: Messages = {
   waiting: 'Waiting for an opponent.',
   modeAi: 'Against the computer',
   modeHotseat: 'Two players, one screen',
-  setupHint: 'Drag a back-rank piece, or tap two pieces to swap them.',
+  setupHint: 'Drag a piece or select it, then tap a square.',
+  classic: 'Classic',
+  special: 'Non-standard',
+  fillPawns: 'Fill pawn row',
+  names: { k: 'King', q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight', p: 'Pawn', d: 'Death' },
+  winWhite: 'White wins',
+  winBlack: 'Black wins',
   drawNote: 'A draw is offered. The opponent’s move declines it.',
   browseNote: 'Return to the latest position to move.',
   noMoves: 'No moves yet',
   ready: 'Ready',
+  playAgain: 'Play again',
   toStart: 'To the start',
   resignAsk: 'Resign?',
   yes: 'Yes',
@@ -153,15 +171,19 @@ const en: Messages = {
     b: ['white bishop', 'black bishop'],
     n: ['white knight', 'black knight'],
     p: ['white pawn', 'black pawn'],
+    d: ['Death', 'Death'],
   },
-  letters: { k: 'K', q: 'Q', r: 'R', b: 'B', n: 'N' },
+  letters: { k: 'K', q: 'Q', r: 'R', b: 'B', n: 'N', d: 'D' },
 }
 
 const zh: Messages = {
   language: '语言',
   title: '野棋',
   lead: '古典国际象棋：后排可以自由排列，也可以吃掉自己的棋子。',
-  ruleRank: '后排是王、后、双车、双象、双马，顺序随意。兵留在原来的位置。',
+  ruleRank: '从列表中摆放棋子：王、后、双车、双象、双马各一枚，兵摆在兵行。',
+  pieceDesc: {
+    d: '死神替代后，像兵一样前进，可穿过除王以外的棋子。只有王能吃掉它。它不能吃子，到达对方底线即获胜，即使该格有棋子。',
+  },
   ruleOwn: '吃自己的棋子，和吃对方的棋子是同一种走法。',
   ruleCastle: '不能王车易位。将死、逼和以及其余规则仍按国际象棋。',
   vsComputer: '对电脑',
@@ -189,11 +211,18 @@ const zh: Messages = {
   waiting: '等待对手。',
   modeAi: '对电脑',
   modeHotseat: '同一屏幕，两人',
-  setupHint: '拖动后排棋子，或点两枚棋子交换位置。',
+  setupHint: '拖动棋子，或选中后点击格子。',
+  classic: '经典棋子',
+  special: '特殊棋子',
+  fillPawns: '排满兵',
+  names: { k: '王', q: '后', r: '车', b: '象', n: '马', p: '兵', d: '死神' },
+  winWhite: '白方胜',
+  winBlack: '黑方胜',
   drawNote: '已提和。对手走棋即视为拒绝。',
   browseNote: '要走棋，请回到最后的局面。',
   noMoves: '还没有着法',
   ready: '完成',
+  playAgain: '再来一局',
   toStart: '回到开始',
   resignAsk: '认输？',
   yes: '是',
@@ -233,15 +262,19 @@ const zh: Messages = {
     b: ['白象', '黑象'],
     n: ['白马', '黑马'],
     p: ['白兵', '黑兵'],
+    d: ['死神', '死神'],
   },
-  letters: { k: '王', q: '后', r: '车', b: '象', n: '马' },
+  letters: { k: '王', q: '后', r: '车', b: '象', n: '马', d: '死' },
 }
 
 const hi: Messages = {
   language: 'भाषा',
   title: 'जंगली शतरंज',
   lead: 'क्लासिकी शतरंज, जिसमें पिछली पंक्ति मनचाही हो और अपनी मोहरे को भी खाया जा सके।',
-  ruleRank: 'पिछली पंक्ति में राजा, वज़ीर, दो हाथी, दो ऊँट और दो घोड़े किसी भी क्रम में। प्यादे अपनी जगह रहते हैं।',
+  ruleRank: 'सूची से मोहरे रखें: एक राजा, वज़ीर, दो हाथी, दो ऊँट, दो घोड़े और आठ प्यादे प्यादों की पंक्ति पर।',
+  pieceDesc: {
+    d: 'मृत्यु वज़ीर की जगह प्यादे की तरह चलती है और राजा को छोड़ हर मोहरे के आर-पार जाती है। केवल राजा इसे मार सकता है। यह नहीं मारती, और आखिरी पंक्ति पर कब्जे के बावजूद जीत देती है।',
+  },
   ruleOwn: 'अपनी मोहरे को भी उसी चाल से खा सकते हैं, जैसे प्रतिद्वंद्वी की।',
   ruleCastle: 'किल्लबंदी नहीं है। शह और मात, गतिरोध और बाकी नियम शतरंज के ही रहते हैं।',
   vsComputer: 'कंप्यूटर से',
@@ -269,11 +302,18 @@ const hi: Messages = {
   waiting: 'प्रतिद्वंद्वी की प्रतीक्षा।',
   modeAi: 'कंप्यूटर से',
   modeHotseat: 'एक स्क्रीन, दो खिलाड़ी',
-  setupHint: 'पिछली पंक्ति की मोहरे खींचें, या दो मोहरों को छूकर जगह बदलें।',
+  setupHint: 'मोहरा खींचें या चुनकर खाने पर टैप करें।',
+  classic: 'पारंपरिक',
+  special: 'विशेष',
+  fillPawns: 'प्यादे भरें',
+  names: { k: 'राजा', q: 'वज़ीर', r: 'हाथी', b: 'ऊँट', n: 'घोड़ा', p: 'प्यादा', d: 'मृत्यु' },
+  winWhite: 'श्वेत जीते',
+  winBlack: 'काले जीते',
   drawNote: 'बराबरी का प्रस्ताव है। प्रतिद्वंद्वी की चाल उसे अस्वीकार कर देती है।',
   browseNote: 'चाल चलने के लिए अंतिम स्थिति पर लौटें।',
   noMoves: 'अभी कोई चाल नहीं',
   ready: 'तैयार',
+  playAgain: 'फिर खेलें',
   toStart: 'शुरुआत पर',
   resignAsk: 'हार मानें?',
   yes: 'हाँ',
@@ -313,15 +353,19 @@ const hi: Messages = {
     b: ['श्वेत ऊँट', 'काला ऊँट'],
     n: ['श्वेत घोड़ा', 'काला घोड़ा'],
     p: ['श्वेत प्यादा', 'काला प्यादा'],
+    d: ['मृत्यु', 'मृत्यु'],
   },
-  letters: { k: 'रा', q: 'व', r: 'हा', b: 'ऊ', n: 'घ' },
+  letters: { k: 'रा', q: 'व', r: 'हा', b: 'ऊ', n: 'घ', d: 'मृ' },
 }
 
 const es: Messages = {
   language: 'Idioma',
   title: 'Ajedrez salvaje',
   lead: 'Ajedrez clásico con la última fila libre y la posibilidad de capturar las propias piezas.',
-  ruleRank: 'La última fila es rey, dama, dos torres, dos alfiles y dos caballos en cualquier orden. Los peones siguen en su sitio.',
+  ruleRank: 'Coloca las piezas desde la lista: rey, dama, dos torres, dos alfiles, dos caballos y ocho peones en su fila.',
+  pieceDesc: {
+    d: 'La Muerte sustituye a la dama. Avanza como un peón y atraviesa cualquier pieza salvo el rey. Solo el rey puede capturarla. No captura y gana en la última fila aunque esté ocupada.',
+  },
   ruleOwn: 'Se puede capturar una pieza propia del mismo modo que una del rival.',
   ruleCastle: 'No hay enroque. El jaque mate, el ahogado y el resto de reglas del ajedrez se mantienen.',
   vsComputer: 'Contra el ordenador',
@@ -349,11 +393,18 @@ const es: Messages = {
   waiting: 'Esperando al rival.',
   modeAi: 'Contra el ordenador',
   modeHotseat: 'Dos en una pantalla',
-  setupHint: 'Arrastra una pieza de la última fila, o toca dos piezas para cambiarlas.',
+  setupHint: 'Arrastra una pieza o selecciónala y toca una casilla.',
+  classic: 'Clásicas',
+  special: 'Especiales',
+  fillPawns: 'Completar peones',
+  names: { k: 'Rey', q: 'Dama', r: 'Torre', b: 'Alfil', n: 'Caballo', p: 'Peón', d: 'Muerte' },
+  winWhite: 'Ganan las blancas',
+  winBlack: 'Ganan las negras',
   drawNote: 'Hay una oferta de tablas. La jugada del rival la rechaza.',
   browseNote: 'Para jugar, vuelve a la última posición.',
   noMoves: 'Aún no hay jugadas',
   ready: 'Listo',
+  playAgain: 'Jugar de nuevo',
   toStart: 'Al inicio',
   resignAsk: '¿Rendirse?',
   yes: 'Sí',
@@ -393,15 +444,19 @@ const es: Messages = {
     b: ['alfil blanco', 'alfil negro'],
     n: ['caballo blanco', 'caballo negro'],
     p: ['peón blanco', 'peón negro'],
+    d: ['Muerte', 'Muerte'],
   },
-  letters: { k: 'R', q: 'D', r: 'T', b: 'A', n: 'C' },
+  letters: { k: 'R', q: 'D', r: 'T', b: 'A', n: 'C', d: 'M' },
 }
 
 const fr: Messages = {
   language: 'Langue',
   title: 'Échecs sauvages',
   lead: 'Les échecs classiques, avec une dernière rangée libre et le droit de prendre ses propres pièces.',
-  ruleRank: 'La dernière rangée est un roi, une dame, deux tours, deux fous et deux cavaliers, dans n’importe quel ordre. Les pions restent en place.',
+  ruleRank: 'Placez les pièces depuis la liste : un roi, une dame, deux tours, deux fous, deux cavaliers et huit pions sur leur rangée.',
+  pieceDesc: {
+    d: 'La Mort remplace la dame. Elle avance comme un pion et traverse toute pièce sauf le roi. Seul le roi peut la prendre. Elle ne capture pas et gagne sur la dernière rangée même occupée.',
+  },
   ruleOwn: 'On peut prendre sa propre pièce, comme celle de l’adversaire.',
   ruleCastle: 'Pas de roque. Le mat, le pat et les autres règles des échecs restent.',
   vsComputer: 'Contre l’ordinateur',
@@ -429,11 +484,18 @@ const fr: Messages = {
   waiting: 'En attente de l’adversaire.',
   modeAi: 'Contre l’ordinateur',
   modeHotseat: 'Deux joueurs, un écran',
-  setupHint: 'Glissez une pièce de la dernière rangée, ou touchez deux pièces pour les échanger.',
+  setupHint: 'Glissez une pièce ou sélectionnez-la puis touchez une case.',
+  classic: 'Classiques',
+  special: 'Spéciales',
+  fillPawns: 'Compléter les pions',
+  names: { k: 'Roi', q: 'Dame', r: 'Tour', b: 'Fou', n: 'Cavalier', p: 'Pion', d: 'Mort' },
+  winWhite: 'Les blancs gagnent',
+  winBlack: 'Les noirs gagnent',
   drawNote: 'Une nulle est proposée. Le coup de l’adversaire la refuse.',
   browseNote: 'Pour jouer, revenez à la dernière position.',
   noMoves: 'Aucun coup pour l’instant',
   ready: 'Prêt',
+  playAgain: 'Rejouer',
   toStart: 'Au début',
   resignAsk: 'Abandonner ?',
   yes: 'Oui',
@@ -473,15 +535,19 @@ const fr: Messages = {
     b: ['fou blanc', 'fou noir'],
     n: ['cavalier blanc', 'cavalier noir'],
     p: ['pion blanc', 'pion noir'],
+    d: ['Mort', 'Mort'],
   },
-  letters: { k: 'R', q: 'D', r: 'T', b: 'F', n: 'C' },
+  letters: { k: 'R', q: 'D', r: 'T', b: 'F', n: 'C', d: 'M' },
 }
 
 const ar: Messages = {
   language: 'اللغة',
   title: 'شطرنج جامح',
   lead: 'شطرنج كلاسيكي مع صف خلفي حر وإمكانية أكل قطعك.',
-  ruleRank: 'الصف الخلفي ملك ووزير ورخان وفيلان وحصانان بأي ترتيب. البيادق تبقى في مكانها.',
+  ruleRank: 'ضع القطع من القائمة: ملك ووزير ورختان وفيلان وحصانان وثمانية بيادق في صف البيادق.',
+  pieceDesc: {
+    d: 'الموت يحل محل الوزير ويتقدم مثل البيدق ويمر عبر أي قطعة إلا الملك. الملك وحده يقدر أن يأكله. لا يأكل ويفوز في الصف الأخير حتى إن كان مشغولاً.',
+  },
   ruleOwn: 'يمكن أكل قطعتك بالطريقة نفسها التي تأكل بها قطعة الخصم.',
   ruleCastle: 'لا قلعة. يبقى الكش مات والخنق وبقية قواعد الشطرنج.',
   vsComputer: 'ضد الحاسوب',
@@ -509,11 +575,18 @@ const ar: Messages = {
   waiting: 'بانتظار الخصم.',
   modeAi: 'ضد الحاسوب',
   modeHotseat: 'لاعبان على شاشة واحدة',
-  setupHint: 'اسحب قطعة من الصف الخلفي، أو المس قطعتين لتبديلهما.',
+  setupHint: 'اسحب القطعة أو اخترها ثم اضغط على مربع.',
+  classic: 'تقليدية',
+  special: 'خاصة',
+  fillPawns: 'أكمل صف البيادق',
+  names: { k: 'ملك', q: 'وزير', r: 'رخ', b: 'فيل', n: 'حصان', p: 'بيدق', d: 'الموت' },
+  winWhite: 'فوز الأبيض',
+  winBlack: 'فوز الأسود',
   drawNote: 'اقتراح تعادل. نقل الخصم يرفضه.',
   browseNote: 'للعب، عُد إلى آخر وضع.',
   noMoves: 'لا نقلات بعد',
   ready: 'تم',
+  playAgain: 'لعب مرة أخرى',
   toStart: 'إلى البداية',
   resignAsk: 'الاستسلام؟',
   yes: 'نعم',
@@ -553,15 +626,19 @@ const ar: Messages = {
     b: ['فيل أبيض', 'فيل أسود'],
     n: ['حصان أبيض', 'حصان أسود'],
     p: ['بيدق أبيض', 'بيدق أسود'],
+    d: ['الموت', 'الموت'],
   },
-  letters: { k: 'م', q: 'و', r: 'ر', b: 'ف', n: 'ح' },
+  letters: { k: 'م', q: 'و', r: 'ر', b: 'ف', n: 'ح', d: 'مو' },
 }
 
 const bn: Messages = {
   language: 'ভাষা',
   title: 'বুনো দাবা',
   lead: 'ক্লাসিক দাবা, যেখানে পেছনের সারি ইচ্ছামতো সাজানো যায় এবং নিজের ঘুঁটিও খাওয়া যায়।',
-  ruleRank: 'পেছনের সারিতে রাজা, মন্ত্রী, দুই হাতি, দুই গজ ও দুই ঘোড়া যেকোনো ক্রমে। বোড়ে নিজ জায়গায় থাকে।',
+  ruleRank: 'তালিকা থেকে ঘুঁটি সাজান: এক রাজা, মন্ত্রী, দুই হাতি, দুই গজ, দুই ঘোড়া এবং আটটি বোড়ে বোড়ের সারিতে।',
+  pieceDesc: {
+    d: 'মৃত্যু মন্ত্রীর বদলে বোড়ের মতো এগোয় এবং রাজা ছাড়া যেকোনো ঘুঁটির ভেতর দিয়ে যায়। শুধু রাজা একে খেতে পারে। এটি খায় না, এবং শেষ সারি ঘেরা থাকলেও জয় দেয়।',
+  },
   ruleOwn: 'নিজের ঘুঁটিও প্রতিপক্ষের ঘুঁটির মতোই খাওয়া যায়।',
   ruleCastle: 'ক্যাসলিং নেই। কিস্তিমাত, অচল এবং দাবার বাকি নিয়ম থাকে।',
   vsComputer: 'কম্পিউটারের বিরুদ্ধে',
@@ -589,11 +666,18 @@ const bn: Messages = {
   waiting: 'প্রতিপক্ষের অপেক্ষা।',
   modeAi: 'কম্পিউটারের বিরুদ্ধে',
   modeHotseat: 'এক পর্দায় দুজন',
-  setupHint: 'পেছনের সারির ঘুঁটি টানুন, অথবা দুটি ঘুঁটিতে টিপে জায়গা বদলান।',
+  setupHint: 'ঘুঁটি টানুন বা বেছে নিয়ে ঘরে চাপুন।',
+  classic: 'চিরাচরিত',
+  special: 'বিশেষ',
+  fillPawns: 'বোড়ের সারি পূরণ করুন',
+  names: { k: 'রাজা', q: 'মন্ত্রী', r: 'হাতি', b: 'গজ', n: 'ঘোড়া', p: 'বোড়ে', d: 'মৃত্যু' },
+  winWhite: 'সাদার জয়',
+  winBlack: 'কালোর জয়',
   drawNote: 'ড্রয়ের প্রস্তাব। প্রতিপক্ষের চাল সেটি নাকচ করে।',
   browseNote: 'চাল দিতে শেষ অবস্থানে ফিরুন।',
   noMoves: 'এখনো কোনো চাল নেই',
   ready: 'প্রস্তুত',
+  playAgain: 'আবার খেলুন',
   toStart: 'শুরুতে',
   resignAsk: 'হার মানবেন?',
   yes: 'হ্যাঁ',
@@ -633,15 +717,19 @@ const bn: Messages = {
     b: ['সাদা গজ', 'কালো গজ'],
     n: ['সাদা ঘোড়া', 'কালো ঘোড়া'],
     p: ['সাদা বোড়ে', 'কালো বোড়ে'],
+    d: ['মৃত্যু', 'মৃত্যু'],
   },
-  letters: { k: 'রা', q: 'ম', r: 'হা', b: 'গ', n: 'ঘ' },
+  letters: { k: 'রা', q: 'ম', r: 'হা', b: 'গ', n: 'ঘ', d: 'মৃ' },
 }
 
 const pt: Messages = {
   language: 'Idioma',
   title: 'Xadrez selvagem',
   lead: 'Xadrez clássico com a última fila livre e o direito de capturar as próprias peças.',
-  ruleRank: 'A última fila é rei, dama, duas torres, dois bispos e dois cavalos em qualquer ordem. Os peões ficam no lugar.',
+  ruleRank: 'Coloque as peças da lista: um rei, dama, duas torres, dois bispos, dois cavalos e oito peões na fila dos peões.',
+  pieceDesc: {
+    d: 'A Morte substitui a dama. Avança como um peão e atravessa qualquer peça excepto o rei. Só o rei a pode capturar. Não captura e vence na última fila mesmo ocupada.',
+  },
   ruleOwn: 'Pode capturar a própria peça do mesmo modo que a do adversário.',
   ruleCastle: 'Não há roque. Xeque-mate, afogamento e as outras regras do xadrez continuam.',
   vsComputer: 'Contra o computador',
@@ -669,11 +757,18 @@ const pt: Messages = {
   waiting: 'À espera do adversário.',
   modeAi: 'Contra o computador',
   modeHotseat: 'Dois num ecrã',
-  setupHint: 'Arraste uma peça da última fila, ou toque em duas peças para as trocar.',
+  setupHint: 'Arraste uma peça ou escolha-a e toque numa casa.',
+  classic: 'Clássicas',
+  special: 'Especiais',
+  fillPawns: 'Completar peões',
+  names: { k: 'Rei', q: 'Dama', r: 'Torre', b: 'Bispo', n: 'Cavalo', p: 'Peão', d: 'Morte' },
+  winWhite: 'As brancas ganham',
+  winBlack: 'As pretas ganham',
   drawNote: 'Há uma proposta de empate. O lance do adversário recusa-a.',
   browseNote: 'Para jogar, volte à última posição.',
   noMoves: 'Ainda não há lances',
   ready: 'Pronto',
+  playAgain: 'Jogar de novo',
   toStart: 'Ao início',
   resignAsk: 'Desistir?',
   yes: 'Sim',
@@ -713,15 +808,19 @@ const pt: Messages = {
     b: ['bispo branco', 'bispo preto'],
     n: ['cavalo branco', 'cavalo preto'],
     p: ['peão branco', 'peão preto'],
+    d: ['Morte', 'Morte'],
   },
-  letters: { k: 'R', q: 'D', r: 'T', b: 'B', n: 'C' },
+  letters: { k: 'R', q: 'D', r: 'T', b: 'B', n: 'C', d: 'M' },
 }
 
 const ru: Messages = {
   language: 'Язык',
   title: 'Дикие шахматы',
   lead: 'Классические шахматы с произвольной расстановкой фигур заднего ряда и со взятием собственных фигур.',
-  ruleRank: 'Задний ряд — король, ферзь, две ладьи, два слона и два коня в любом порядке. Пешки стоят на своих местах.',
+  ruleRank: 'Расставьте фигуры из списка: король, ферзь, две ладьи, два слона, два коня и восемь пешек на пешечном ряду.',
+  pieceDesc: {
+    d: 'Смерть заменяет ферзя. Ходит как пешка и проходит сквозь любые фигуры, кроме короля. Взять её может только король. Сама она никого не берёт. Победа — на последней горизонтали, даже если клетка занята.',
+  },
   ruleOwn: 'Свою фигуру можно взять тем же ходом, что и чужую.',
   ruleCastle: 'Рокировки нет. Мат, пат и остальные правила шахмат сохраняются.',
   vsComputer: 'Против компьютера',
@@ -749,11 +848,18 @@ const ru: Messages = {
   waiting: 'Ожидание соперника.',
   modeAi: 'Против компьютера',
   modeHotseat: 'Вдвоём на одном экране',
-  setupHint: 'Перетащите фигуру заднего ряда или нажмите две фигуры, чтобы поменять их местами.',
+  setupHint: 'Перетащите фигуру или выберите её и нажмите на клетку.',
+  classic: 'Классические',
+  special: 'Нестандартные',
+  fillPawns: 'Заполнить ряд пешками',
+  names: { k: 'Король', q: 'Ферзь', r: 'Ладья', b: 'Слон', n: 'Конь', p: 'Пешка', d: 'Смерть' },
+  winWhite: 'Победа белых',
+  winBlack: 'Победа чёрных',
   drawNote: 'Предложение ничьей. Ход соперника отклоняет его.',
   browseNote: 'Чтобы сделать ход, вернитесь к последней позиции.',
   noMoves: 'Пока нет ходов',
   ready: 'Готово',
+  playAgain: 'Сыграть заново',
   toStart: 'К началу',
   resignAsk: 'Сдаться?',
   yes: 'Да',
@@ -793,8 +899,9 @@ const ru: Messages = {
     b: ['белый слон', 'чёрный слон'],
     n: ['белый конь', 'чёрный конь'],
     p: ['белая пешка', 'чёрная пешка'],
+    d: ['Смерть', 'Смерть'],
   },
-  letters: { k: 'Кр', q: 'Ф', r: 'Л', b: 'С', n: 'К' },
+  letters: { k: 'Кр', q: 'Ф', r: 'Л', b: 'С', n: 'К', d: 'См' },
 }
 
 export const MESSAGES: Record<Lang, Messages> = { en, zh, hi, es, fr, ar, bn, pt, ru }
@@ -856,6 +963,8 @@ export function applyDocument(lang: Lang) {
 
 export function resultText(result: GameResult, t: Messages): string {
   switch (result.type) {
+    case 'death':
+      return t.names.d + ' · ' + (result.winner === 'w' ? t.winWhite : t.winBlack)
     case 'mate':
       return result.winner === 'w' ? t.mateWhite : t.mateBlack
     case 'stalemate':

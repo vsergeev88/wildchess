@@ -1,4 +1,4 @@
-import { applyMove, fileOf, inCheck, isDead, legalMoves, positionKey, rankOf } from './board.ts'
+import { applyMove, deathWinner, fileOf, inCheck, isDead, legalMoves, positionKey, rankOf } from './board.ts'
 import type { Move, PieceType, Position } from './types.ts'
 
 const MATERIAL: Record<PieceType, number> = {
@@ -7,10 +7,12 @@ const MATERIAL: Record<PieceType, number> = {
   b: 330,
   r: 500,
   q: 900,
+  d: 900,
   k: 0,
 }
 
 export function chooseMove(pos: Position, history: Map<string, number>): Move | null {
+  if (deathWinner(pos.board)) return null
   const moves = orderMoves(pos, legalMoves(pos))
   if (moves.length === 0) return null
   const rep = new Map(history)
@@ -60,6 +62,7 @@ function negamax(
   rep: Map<string, number>,
 ): number {
   if (Date.now() > deadline) throw new Error('time')
+  if (deathWinner(pos.board)) return -100000 + ply
   const stamp = positionKey(pos)
   const seen = (rep.get(stamp) ?? 0) + 1
   if (seen >= 3 || pos.halfmove >= 100 || isDead(pos.board)) return 0
@@ -92,6 +95,7 @@ function quiesce(
   rep: Map<string, number>,
 ): number {
   if (Date.now() > deadline) throw new Error('time')
+  if (deathWinner(pos.board)) return -100000 + ply
   const stamp = positionKey(pos)
   const seen = (rep.get(stamp) ?? 0) + 1
   if (seen >= 3 || pos.halfmove >= 100 || isDead(pos.board)) return 0
@@ -104,7 +108,7 @@ function quiesce(
         (move) =>
           (move.captured !== null && move.captured.color !== pos.turn) ||
           move.enPassant ||
-          move.promotion !== null,
+          move.promotion !== null || winsByDeath(move),
       )
   if (!check) {
     const stand = evaluate(pos)
@@ -135,6 +139,7 @@ function evaluate(pos: Position): number {
     const center = 3.5 - Math.abs(file - 3.5) + (3.5 - Math.abs(rank - 3.5))
     let placement = 0
     if (piece.type === 'p') placement = rank * 6 + center * 2
+    else if (piece.type === 'd') placement = rank * rank * 12
     else if (piece.type === 'n' || piece.type === 'b') placement = center * 8
     else if (piece.type === 'r') placement = rank * 2
     else if (piece.type === 'q') placement = center * 3
@@ -151,7 +156,12 @@ function orderMoves(pos: Position, moves: Move[]): Move[] {
     .sort((a, b) => moveScore(pos, b) - moveScore(pos, a) || Math.random() - 0.5)
 }
 
+function winsByDeath(move: Move): boolean {
+  return move.piece === 'd' && (move.to < 8 || move.to >= 56)
+}
+
 function moveScore(pos: Position, move: Move): number {
+  if (winsByDeath(move)) return 10000
   if (move.promotion === 'q') return 4000
   if (move.promotion) return 3000
   if (move.enPassant) return 2000

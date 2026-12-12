@@ -16,6 +16,7 @@ import {
   makeSecret,
   offerDraw,
   play,
+  rematch,
   resign,
   setRank,
   viewOf,
@@ -282,6 +283,7 @@ server.on('upgrade', (req, socket, head) => {
       else if (message.type === 'ready') error = confirmRank(room, secret, now)
       else if (message.type === 'move') error = play(room, secret, Number(message.from), Number(message.to), message.promotion ? pieceOf(message.promotion) : null, now)
       else if (message.type === 'resign') error = resign(room, secret, now)
+      else if (message.type === 'rematch') error = rematch(room, secret, now)
       else if (message.type === 'offer') error = offerDraw(room, secret, now)
       else if (message.type === 'accept') error = answerDraw(room, secret, true, now)
       else if (message.type === 'decline') error = answerDraw(room, secret, false, now)

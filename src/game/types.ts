@@ -1,6 +1,6 @@
 export type Color = 'w' | 'b'
 
-export type PieceType = 'k' | 'q' | 'r' | 'b' | 'n' | 'p'
+export type PieceType = 'k' | 'q' | 'r' | 'b' | 'n' | 'p' | 'd'
 
 export type Piece = {
   color: Color
@@ -26,6 +26,7 @@ export type Position = {
 }
 
 export type GameResult =
+  | { type: 'death'; winner: Color }
   | { type: 'mate'; winner: Color }
   | { type: 'stalemate' }
   | { type: 'repetition' }

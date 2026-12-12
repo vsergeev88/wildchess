@@ -4,11 +4,13 @@ import { findKing, inCheck, legalMoves } from './game/board.ts'
 import { playMove, replay, startMatch } from './game/match.ts'
 import { formatMove } from './game/notation.ts'
 import { pickComputerRank } from './game/setup.ts'
-import { CLASSICAL, type Color, type Match, type Move, type PieceType } from './game/types.ts'
+import type { Color, Match, Move, PieceType } from './game/types.ts'
+import { Setup } from './ui/Setup.tsx'
 import { resultText, type Messages } from './i18n.ts'
 import { useI18n } from './I18n.tsx'
 import { go } from './route.ts'
 import { Board, type Hint } from './ui/Board.tsx'
+import { EndgameActions, GamePanelFoot, ResignConfirm } from './ui/GamePanelFoot.tsx'
 import { FocusToggle } from './ui/FocusToggle.tsx'
 
 type Mode = 'ai' | 'hotseat'
@@ -17,10 +19,8 @@ type SetupState = {
   kind: 'setup'
   mode: Mode
   human: Color | null
-  white: PieceType[]
-  black: PieceType[]
+  white: PieceType[] | null
   side: Color
-  sel: number | null
 }
 
 type GameState = {
@@ -46,8 +46,7 @@ type Action =
   | { type: 'hotseat' }
   | { type: 'color'; color: Color }
   | { type: 'back' }
-  | { type: 'setup'; file: number }
-  | { type: 'ready' }
+  | { type: 'ready'; rank: PieceType[] }
   | { type: 'square'; sq: number }
   | { type: 'pick'; sq: number }
   | { type: 'drop'; from: number; to: number }
@@ -62,16 +61,15 @@ type Action =
   | { type: 'view'; delta: number }
   | { type: 'ai-move'; move: Move; stamp: number }
   | { type: 'home' }
+  | { type: 'play-again' }
 
 function setupOf(mode: Mode, human: Color | null): SetupState {
   return {
     kind: 'setup',
     mode,
     human,
-    white: [...CLASSICAL],
-    black: [...CLASSICAL],
+    white: null,
     side: mode === 'ai' ? human! : 'w',
-    sel: null,
   }
 }
 
@@ -107,6 +105,9 @@ function reducer(state: State, action: Action): State {
     case 'home':
     case 'back':
       return { kind: 'home' }
+    case 'play-again':
+      if (state.kind !== 'game') return state
+      return setupOf(state.mode, state.human)
     case 'ai':
       return { kind: 'color' }
     case 'net':
@@ -115,22 +116,11 @@ function reducer(state: State, action: Action): State {
       return setupOf('hotseat', null)
     case 'color':
       return setupOf('ai', action.color)
-    case 'setup': {
-      if (state.kind !== 'setup') return state
-      if (state.sel === null) return { ...state, sel: action.file }
-      if (state.sel === action.file) return { ...state, sel: null }
-      const key = state.side === 'w' ? 'white' : 'black'
-      const rank = state[key].slice()
-      const held = rank[state.sel]
-      rank[state.sel] = rank[action.file]
-      rank[action.file] = held
-      return { ...state, [key]: rank, sel: null }
-    }
     case 'ready': {
       if (state.kind !== 'setup') return state
-      if (state.mode === 'hotseat' && state.side === 'w') return { ...state, side: 'b', sel: null }
-      const white = state.mode === 'ai' && state.human === 'b' ? pickComputerRank() : state.white
-      const black = state.mode === 'ai' && state.human === 'w' ? pickComputerRank() : state.black
+      if (state.mode === 'hotseat' && state.side === 'w') return { ...state, side: 'b', white: action.rank }
+      const white = state.side === 'w' ? action.rank : state.white ?? pickComputerRank()
+      const black = state.side === 'b' ? action.rank : pickComputerRank()
       const match = startMatch(white, black)
       const thinking = state.mode === 'ai' && match.pos.turn !== state.human
       return {
@@ -167,11 +157,6 @@ function reducer(state: State, action: Action): State {
       return { ...state, sel: null }
     }
     case 'pick': {
-      if (state.kind === 'setup') {
-        const rank = state.side === 'w' ? 0 : 7
-        if (Math.floor(action.sq / 8) !== rank) return state
-        return { ...state, sel: action.sq % 8 }
-      }
       if (state.kind !== 'game') return state
       if (state.view !== state.match.moves.length) return state
       if (state.thinking || state.match.result || state.resign || state.promo !== null) return state
@@ -181,19 +166,6 @@ function reducer(state: State, action: Action): State {
       return { ...state, sel: action.sq }
     }
     case 'drop': {
-      if (state.kind === 'setup') {
-        const rank = state.side === 'w' ? 0 : 7
-        if (Math.floor(action.from / 8) !== rank || Math.floor(action.to / 8) !== rank) return state
-        const source = action.from % 8
-        const target = action.to % 8
-        if (source === target) return state
-        const key = state.side === 'w' ? 'white' : 'black'
-        const row = state[key].slice()
-        const held = row[source]
-        row[source] = row[target]
-        row[target] = held
-        return { ...state, [key]: row, sel: null }
-      }
       if (state.kind !== 'game') return state
       if (state.view !== state.match.moves.length) return state
       if (state.thinking || state.match.result || state.resign || state.promo !== null) return state
@@ -288,7 +260,7 @@ export default function App() {
   const [joinCode, setJoinCode] = useState('')
   const [netError, setNetError] = useState(false)
   const [bare, setBare] = useState(false)
-  const boardScreen = state.kind === 'setup' || state.kind === 'game'
+  const boardScreen = state.kind === 'game'
 
   useEffect(() => {
     document.documentElement.classList.toggle('bare', bare && boardScreen)
@@ -417,18 +389,22 @@ export default function App() {
     )
   }
 
-  const past = state.kind === 'game' && state.view < state.match.moves.length
+  if (state.kind === 'setup') {
+    return (
+      <Setup key={state.side} side={state.side} opponent={state.white}
+        title={state.mode === 'ai' ? t.modeAi : t.modeHotseat}
+        onReady={rank => dispatch({ type: 'ready', rank })}>
+        <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'back' })}>{t.back}</button>
+      </Setup>
+    )
+  }
+
+  const past = state.view < state.match.moves.length
     ? replay(state.white, state.black, state.match.moves.slice(0, state.view))
     : null
-  const live = state.kind === 'game' ? (past ? past.pos : state.match.pos) : null
-  const board = state.kind === 'setup' ? startMatch(state.white, state.black).pos.board : live!.board
-  const selected = state.kind === 'setup'
-    ? state.sel === null
-      ? null
-      : state.side === 'w'
-        ? state.sel
-        : 56 + state.sel
-    : state.sel
+  const live = past?.pos ?? state.match.pos
+  const board = live.board
+  const selected = state.sel
   const last = state.kind === 'game' && state.view > 0 ? state.match.moves[state.view - 1] : undefined
   const checkSq = live && inCheck(live, live.turn) ? findKing(live.board, live.turn) : null
   const hints = new Map<number, Hint>()
@@ -441,11 +417,7 @@ export default function App() {
   }
   const lines = state.kind === 'game' ? notation(state.white, state.black, state.match.moves, t.letters) : []
   const browsing = past !== null
-  const status = state.kind === 'setup'
-    ? state.side === 'w'
-      ? t.setupWhite
-      : t.setupBlack
-    : browsing
+  const status = browsing
       ? state.view === 0
         ? t.startPos
         : lines[state.view - 1]
@@ -464,8 +436,7 @@ export default function App() {
   const yourTurn = state.kind === 'game' && !browsing && !state.thinking && state.match.result === null && (state.mode === 'hotseat' || state.match.pos.turn === state.human)
   const answering = state.kind === 'game' && state.drawOffer !== null && state.drawOffer !== state.match.pos.turn
 
-  const setup = state.kind === 'setup'
-  const gameClass = ['game', bare ? 'bare' : '', bare && setup ? 'bare-setup' : ''].filter(Boolean).join(' ')
+  const gameClass = bare ? 'game bare' : 'game'
 
   return (
     <main className="shell">
@@ -478,7 +449,7 @@ export default function App() {
             lastTo={last ? last.to : null}
             checkSq={checkSq === -1 ? null : checkSq}
             hints={hints}
-            zoneRank={state.kind === 'setup' ? (state.side === 'w' ? 0 : 7) : null}
+            zoneRank={null}
             locked={locked}
             promo={
               state.kind === 'game' && past === null && state.promo !== null
@@ -487,15 +458,7 @@ export default function App() {
             }
             turn={state.kind === 'game' && past === null ? state.match.pos.turn : null}
             flipped={state.mode === 'ai' && state.human === 'b'}
-            onSquare={(sq) => {
-              if (state.kind === 'setup') {
-                const rank = state.side === 'w' ? 0 : 7
-                if (Math.floor(sq / 8) !== rank) return
-                dispatch({ type: 'setup', file: sq % 8 })
-                return
-              }
-              dispatch({ type: 'square', sq })
-            }}
+            onSquare={sq => dispatch({ type: 'square', sq })}
             onPick={(sq) => dispatch({ type: 'pick', sq })}
             onDrop={(from, to) => dispatch({ type: 'drop', from, to })}
             onPromo={(piece) => dispatch({ type: 'promo', piece })}
@@ -503,11 +466,6 @@ export default function App() {
         </div>
         {bare && (
           <div className="bare-tools">
-            {setup && (
-              <button className="btn primary bare-ready" type="button" onClick={() => dispatch({ type: 'ready' })}>
-                {t.ready}
-              </button>
-            )}
             <FocusToggle bare onToggle={() => setBare(false)} />
           </div>
         )}
@@ -522,9 +480,6 @@ export default function App() {
           <h2 className="status">{status}</h2>
           {state.mode === 'ai' && state.human && (
             <p className="note">{state.human === 'w' ? t.youWhite : t.youBlack}</p>
-          )}
-          {state.kind === 'setup' && (
-            <p className="note">{t.setupHint}</p>
           )}
           {state.kind === 'game' && state.drawOffer && (
             <p className="note">{t.drawNote}</p>
@@ -542,59 +497,50 @@ export default function App() {
               ))}
             </div>
           )}
-          <div className="stack">
-            {state.kind === 'setup' && (
-              <>
-                <button className="btn primary" type="button" onClick={() => dispatch({ type: 'ready' })}>
-                  {t.ready}
-                </button>
-                <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'back' })}>
-                  {t.back}
-                </button>
-              </>
-            )}
-            {state.kind === 'game' && state.match.result && (
-              <button className="btn primary" type="button" onClick={() => dispatch({ type: 'home' })}>
-                {t.toStart}
-              </button>
-            )}
+          <GamePanelFoot>
             {state.kind === 'game' && state.resign && (
-              <>
-                <p className="note">{t.resignAsk}</p>
-                <button className="btn danger" type="button" onClick={() => dispatch({ type: 'resign-yes' })}>
-                  {t.yes}
-                </button>
-                <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'resign-no' })}>
-                  {t.no}
-                </button>
-              </>
+              <ResignConfirm
+                title={t.resignAsk}
+                yesLabel={t.yes}
+                noLabel={t.no}
+                onYes={() => dispatch({ type: 'resign-yes' })}
+                onNo={() => dispatch({ type: 'resign-no' })}
+              />
             )}
-            {yourTurn && !state.resign && (
-              <button className="btn danger" type="button" onClick={() => dispatch({ type: 'resign-ask' })}>
-                {t.resign}
-              </button>
+            {state.kind === 'game' && state.match.result && !state.resign && (
+              <EndgameActions
+                playAgainLabel={t.playAgain}
+                toStartLabel={t.toStart}
+                onPlayAgain={() => dispatch({ type: 'play-again' })}
+                onToStart={() => dispatch({ type: 'home' })}
+              />
             )}
-            {yourTurn && !state.resign && state.mode === 'hotseat' && !answering && state.drawOffer === null && (
-              <button className="btn" type="button" onClick={() => dispatch({ type: 'offer' })}>
-                {t.draw}
-              </button>
+            {state.kind === 'game' && !state.match.result && !state.resign && (
+              <div className="stack">
+                {yourTurn && (
+                  <button className="btn danger" type="button" onClick={() => dispatch({ type: 'resign-ask' })}>
+                    {t.resign}
+                  </button>
+                )}
+                {yourTurn && state.mode === 'hotseat' && !answering && state.drawOffer === null && (
+                  <button className="btn" type="button" onClick={() => dispatch({ type: 'offer' })}>
+                    {t.draw}
+                  </button>
+                )}
+                {answering && yourTurn && (
+                  <div className="confirm-row stack-wide">
+                    <button className="btn primary" type="button" onClick={() => dispatch({ type: 'accept' })}>{t.acceptDraw}</button>
+                    <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'decline' })}>{t.decline}</button>
+                  </div>
+                )}
+                {!browsing && state.mode === 'ai' && !state.thinking && lastHumanPly(state) >= 0 && (
+                  <button className="btn ghost stack-wide" type="button" onClick={() => dispatch({ type: 'undo' })}>
+                    {t.undo}
+                  </button>
+                )}
+              </div>
             )}
-            {state.kind === 'game' && answering && yourTurn && (
-              <>
-                <button className="btn primary" type="button" onClick={() => dispatch({ type: 'accept' })}>
-                  {t.acceptDraw}
-                </button>
-                <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'decline' })}>
-                  {t.decline}
-                </button>
-              </>
-            )}
-            {state.kind === 'game' && !browsing && state.mode === 'ai' && state.match.result === null && !state.thinking && lastHumanPly(state) >= 0 && (
-              <button className="btn ghost" type="button" onClick={() => dispatch({ type: 'undo' })}>
-                {t.undo}
-              </button>
-            )}
-          </div>
+          </GamePanelFoot>
         </aside>
         {state.kind === 'game' && (
           <div className="scrub">

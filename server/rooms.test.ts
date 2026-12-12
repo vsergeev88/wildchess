@@ -5,6 +5,7 @@ import {
   answerDraw,
   cancel,
   confirmRank,
+  rematch,
   createRoom,
   enter,
   offerDraw,
@@ -58,6 +59,33 @@ test('cancel after join does nothing and setup stays hidden until ready', () => 
   assert.equal(setRank(game, 'creator', game.white, now), 'turn')
   assert.equal(confirmRank(game, 'guest', now), null)
   assert.equal(game.phase, 'play')
+})
+
+test('a player can replace the queen with Death in an online match', () => {
+  const game = room()
+  enter(game, 'guest', now, () => 0)
+  const rank = game.white.slice()
+  rank[4] = 'd'
+  assert.equal(setRank(game, 'creator', rank, now), 'rank')
+  rank[4] = 'k'
+  rank[3] = 'd'
+  assert.equal(setRank(game, 'creator', rank, now), null)
+  assert.equal(confirmRank(game, 'creator', now), null)
+  assert.equal(confirmRank(game, 'guest', now), null)
+  assert.equal(game.match?.pos.board[3]?.type, 'd')
+})
+
+test('rematch after a finished game returns both players to setup', () => {
+  const game = room()
+  enter(game, 'guest', now, () => 0)
+  confirmRank(game, 'creator', now)
+  confirmRank(game, 'guest', now)
+  assert.equal(resign(game, 'creator', now), null)
+  assert.equal(rematch(game, 'guest', now), null)
+  assert.equal(game.phase, 'setup')
+  assert.equal(game.result, null)
+  assert.equal(game.match, null)
+  assert.equal(game.whiteReady, false)
 })
 
 test('server accepts a legal move and rejects a foreign one', () => {
